@@ -1,6 +1,6 @@
 # Tabellen {{ anchor('kap_tabellen') }}
 
-Eine Tabelle schreiben Sie als Pipe-Tabelle, eine Zeile pro Tabellenzeile, oder als HTML-Tabelle, wenn Zellen über mehrere Zeilen oder Spalten reichen. Eine Zeile `Tabelle: Titel` direkt davor wird die nummerierte Tabellenüberschrift, die das Tabellenverzeichnis aufführt. `table()` davor legt die Spaltenbreiten fest.
+Eine Tabelle schreiben Sie als Pipe-Tabelle, eine Zeile pro Tabellenzeile, oder als HTML-Tabelle, wenn Zellen über mehrere Zeilen oder Spalten reichen. Eine Zeile `Tabelle: Titel` direkt davor wird die nummerierte Beschriftung der Tabelle: In Word steht sie unter der Tabelle, und das Tabellenverzeichnis führt sie auf. `table()` davor legt die Spaltenbreiten fest.
 
 ## Einfache Tabelle
 
@@ -58,9 +58,9 @@ Ohne Trennzeile ist jede Zeile eine normale Zeile. Hier steht `table()` als einz
 {{ table('4cm', '6cm') }}
 | Format | A4 hoch |
 | Textspalte | 16 cm |
-| Schrift | Roboto |
+| Schrift | Arial |
 
-Mit `numbered=False` steht nur der Titel über der Tabelle, ohne «Tabelle n:»:
+Mit `numbered=False` steht unter der Tabelle nur der Titel, ohne «Tabelle n:»:
 
 {% call table('4cm', '*', numbered=False) %}
 Tabelle: Seitenränder der Vorlage

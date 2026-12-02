@@ -106,7 +106,7 @@ Ohne Trennzeile ist jede Zeile eine normale Zeile. Hier steht table() als einzel
   </tr>
   <tr>
     <td>Schrift</td>
-    <td>Roboto</td>
+    <td>Arial</td>
   </tr>
 </table>
 {% endcall %}

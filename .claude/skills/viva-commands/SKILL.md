@@ -98,19 +98,22 @@ may edit.
 
 ## From source text to commands
 
-Much stays plain Markdown: `**bold**`, `*italic*`, `` `code` ``, `<br>` (line break inside a paragraph), lists
-`-` / `1.` (nested with 4 spaces; a numbered list starts at its first number), `[text](url)`, code fences and
-escapes (`3\. Schritt`, `\# kein Titel`, `2\*3`). For everything else:
+Much stays plain Markdown: a paragraph (Word: Base Text, Standard), `**bold**`, `*italic*`, `` `code` ``, `<br>` (line
+break inside a paragraph), lists `-` / `1.` (Word: Bullet List, Bullet List 2, Numbered List; nested with 4 spaces; a
+numbered list starts at its first number), `[text](url)`, code fences and escapes (`3\. Schritt`, `\# kein Titel`,
+`2\*3`). For everything else (the Word style in brackets, where a Word export names it):
 
 | In the source | Write |
 | --- | --- |
-| chapter title | exactly one `# Title {{ anchor('kap_…') }}` as the first line; `##`/`###` are numbered (1.1, 1.1.1), `####` is an unnumbered subheading. Do not type the numbers yourself. |
+| chapter title (Word: Überschrift 1 / Heading 1) | exactly one `# Title` as the first line; `{{ anchor('kap_…') }}` at its end only if something refers to it with `ref()`. `##`/`###` (Überschrift 2/3) are numbered (1.1, 1.1.1), `####` (Subheading) is an unnumbered subheading. Do not type the numbers yourself. |
 | a chapter too large for one file | the chapter file (with its `#` title) + one file per part, each without a `#` heading (it starts at `##`), in the chapter file's folder; in the manifest `{{ subchapter('_3_1_….md') }}` right after its `chapter()`, in order. The render step appends each to its chapter. |
-| picture + «Abbildung 3: Aufbau» | `{{ image('images/aufbau.png', title='Aufbau', anchor='abb_aufbau') }}` on its own line. Drop «Abbildung n:» because the converter numbers the caption. Leave out `width` unless the picture should be smaller: without it the picture keeps its native size (pixels ÷ dpi, at most the text column), and a larger `width` blows it up and blurs it. |
+| picture + «Abbildung 3: Aufbau» | `{{ image('images/aufbau.png', title='Aufbau') }}` on its own line, `anchor='abb_aufbau'` only if something refers to it with `ref()`. Drop «Abbildung n:» because the converter numbers the caption. Leave out `width` unless the picture should be smaller: without it the picture keeps its native size (pixels ÷ dpi, at most the text column), and a larger `width` blows it up and blurs it. |
+| a picture the text flows around (Word's layout «Quadrat», «Passend», «Rechteck» …; «Mit Text in Zeile» is none) | `wrap=True` in its `image()`, on its own line before the paragraph that flows around it: the picture on the left, with `align='right'` on the right. Not with `overlay`, not in a table cell. |
 | picture not yet available | `((aufbau.png))` placeholder. An `image()` pointing to a missing file is a problem. |
 | «siehe Abbildung 3 / Tabelle 2 / Abschnitt 1.2» | `{{ ref('abb_aufbau') }}` (`'title'`, `'page'` for title or page) + an anchor on the target. Never hard-code numbers. |
-| table + «Tabelle 2: Werte» | `Tabelle: Werte` directly above the table (no blank line), `{{ table(…widths…) }}` or `{% call table(…) %}` around it |
+| table + «Tabelle 2: Werte» (Word: Figure Caption below the table) | `Tabelle: Werte` directly above the table (no blank line). Drop «Tabelle n:» because the converter numbers the caption and puts it below the table in Word. For widths, `anchor=`, `heading=`/`note=`: `{{ table(…) }}` on the line above, or `{% call table(…) %}` around both. |
 | a line above or below a table or picture that belongs to it («Zum Thema …:», «* Mögliche Gewichtung», «Quelle: …»; Word: Element Title, Element Note) | `heading='…'` / `note='…'` of its `table()` or `image()`, not a paragraph of its own: kept on the element's page, unnumbered, not listed; the note below the caption. Not on a picture in a table cell. |
+| a table's header row (Word: Tabellenentwurf › Überschrift, repeated on each page) | the separator row `\| --- \|` after the first row of a pipe table (`<thead>` in an HTML table); without it the table has no header row |
 | merged cells, multi-line cells, `\|` in a cell | an HTML `<table>` (pipe tables cannot do these) |
 | a solution in a table cell (red), an aligned, turned, coloured or indented cell | on a `<td>`/`<th>` of an HTML table: `solution` without a value (`<td solution>X</td>`: the cell's text in the style Solutions, red by the template), `align="center"`/`"right"`, `valign="middle"`/`"bottom"`, `vertical="up"`/`"down"`, `bgcolor="#A6D4DC"` (the cell's background, `#RRGGBB`), `indent="1.25cm"` (the cell's text indented on the left) |
 | lines or circles drawn over a table (a path from cell to cell, a marked cell) | `overlay='images/…/01.svg'` in its `table()` call: a transparent SVG over the whole table, from its top-left corner (an SVG of your own is stretched to the table, the Word import's is fitted: its circles stay round); without `overlay_height` the PDF step measures the table, and the build writes `overlay_width` and `overlay_height` into the call (each it lacks): every overlay call then shows both, change them by hand |
@@ -153,9 +156,10 @@ These are the mistakes the render step most often rejects. The full lists are in
 - **Enclosing calls.** `{% call x() %}` and `{% endcall %}` each stand on a line of their own. The only
   exception is `content()` inside a cell. A `note`/`frame` call holds only paragraphs, lists and `formula()`
   lines. A `table` call holds only the `Tabelle:` line and the table. `list()` and `content()` exist only as calls.
-- **Tables.** Give one width per column, either `cm`/`mm`/`pt`/`%` or `*` (the `*` columns share the rest). The
-  fixed widths add up to at most the 16 cm text column. `anchor=` and `numbered=False` need the `Tabelle:` line;
-  `heading=` and `note=` (a title above, a note below) work on every table type.
+- **Tables.** Column widths are optional: without them (`table()`, or no `table()` at all) the columns share the
+  text column equally. Given, there is one per column, either `cm`/`mm`/`pt`/`%` or `*` (the `*` columns share the
+  rest), and the fixed widths add up to at most the 16 cm text column. `anchor=` and `numbered=False` need the
+  `Tabelle:` line; `heading=` and `note=` (a title above, a note below) work on every table type.
   Tables with `type='pictures'` or `type='layout'` have no `Tabelle:` line. An HTML table takes only the tags of
   COMMANDS.md (no `<u>`, no table in a cell, no text outside a cell); on a cell `vertical` is `up`/`down`, `align`
   `left`/`center`/`right`, `valign` `top`/`middle`/`bottom`, `bgcolor` `#RRGGBB`, `indent` a length in

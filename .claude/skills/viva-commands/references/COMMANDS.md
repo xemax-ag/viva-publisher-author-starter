@@ -209,7 +209,7 @@ Version: 2026, Stand 29. September 2026
 Dieses Dokument wurde …             Base Text
 ```
 
-The band's lines are bold, in the font of the template's Heading 1 (`textbook_2026_V02.dotx`: Roboto).
+The band's lines are bold, in the font of the template's Heading 1 (`textbook_2026_V02.dotx`: Arial).
 
 The colour band starts at the top edge with the logo at the top right; page 1 has no header or footer, the next entry
 starts on page 2. `image`: a picture filling page 1 below the band, full width down to the bottom edge; then `src`
