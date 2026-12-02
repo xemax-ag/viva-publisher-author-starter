@@ -25,9 +25,9 @@ Tabelle: Dateien eines Dokuments
 
 ## Spaltenbreiten und Verweis
 
-Eine Breite pro Spalte, in cm, mm, pt oder Prozent; die Spalten mit `*` teilen sich den Rest. `anchor` macht die Tabelle zum Ziel eines Verweises: {{ ref('tab_einheiten') }} nennt die sieben Basiseinheiten des Internationalen Einheitensystems {{ cite('iso80000') }}.
+Eine Breite pro Spalte, in cm, mm, pt oder Prozent; die Spalten mit `*` teilen sich den Rest. `anchor` macht die Tabelle zum Ziel eines Verweises: {{ ref('tab_einheiten') }} nennt die sieben Basiseinheiten des Internationalen Einheitensystems {{ cite('iso80000') }}. `heading` setzt einen Titel über die Tabelle, `note` eine Notiz unter sie und ihre Beschriftung; beide bleiben mit der Tabelle auf einer Seite, ohne Nummer und ohne Eintrag im Tabellenverzeichnis.
 
-{% call table('5.5cm', '3cm', '*', anchor='tab_einheiten') %}
+{% call table('5.5cm', '3cm', '*', anchor='tab_einheiten', heading='Die sieben Basiseinheiten', note='Alle anderen SI-Einheiten sind aus diesen sieben abgeleitet.') %}
 Tabelle: SI-Basiseinheiten
 | Grösse | Einheit | Zeichen |
 | --- | --- | --- |
@@ -42,7 +42,7 @@ Tabelle: SI-Basiseinheiten
 
 {% raw %}
 ```markdown
-{% call table('5.5cm', '3cm', '*', anchor='tab_einheiten') %}
+{% call table('5.5cm', '3cm', '*', anchor='tab_einheiten', heading='Die sieben Basiseinheiten', note='Alle anderen SI-Einheiten sind aus diesen sieben abgeleitet.') %}
 Tabelle: SI-Basiseinheiten
 | Grösse | Einheit | Zeichen |
 | --- | --- | --- |

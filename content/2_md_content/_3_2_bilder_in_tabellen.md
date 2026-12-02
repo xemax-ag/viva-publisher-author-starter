@@ -32,14 +32,14 @@ type='layout' stellt Text und Bilder in Spalten nebeneinander, ohne Linien; der 
 
 {% raw %}{% call table('8.5cm', '7.5cm', type='layout') %}{% endraw %}<br>| Das Diagramm rechts …<br><br>In einer Layouttabelle … | {% raw %}{{ image('images/diagramm.svg', width='7cm', title='Monatswerte als Balkendiagramm') }}{% endraw %} |<br>{% raw %}{% endcall %}{% endraw %} {{ uuid('992c7e3d-f7a5-4a02-8c69-cb74f1f9138f') }}
 
-## Pfeile über einem Bild in der Tabelle
+## Pfeile über einem Bild in der Tabelle {{ uuid('90c0b37d-feee-47b3-83cf-af8563591c99') }}
 
-Steht ein Bild allein in seiner Zelle, kann es wie im Text ein overlay tragen: ein durchsichtiges SVG mit Pfeilen, das von der linken oberen Ecke des Bildes aus liegt und über den Zellenrand hinausreichen darf, hier bis in die Textspalte. indent rückt den Text dieser Spalte um 1 cm ein, damit der Pfeil ihn nicht verdeckt:
+Steht ein Bild allein in seiner Zelle, kann es wie im Text ein overlay tragen: ein durchsichtiges SVG mit Pfeilen, das von der linken oberen Ecke des Bildes aus liegt und über den Zellenrand hinausreichen darf, hier bis in die Textspalte. indent rückt den Text dieser Spalte um 1 cm ein, damit der Pfeil ihn nicht verdeckt: {{ uuid('198f889e-83fc-4ee0-81b5-5f838914bd67') }}
 
-{% call table('8cm', '8cm', type='layout') %}
+{% call table('8cm', '8cm', type='layout', uuid='c0ec406f-ccf4-4285-a111-e8573cdff5a6') %}
 <table>
   <tr>
-    <td>{{ image('images/3_tabellen/04.png', width='7cm', overlay='images/3_tabellen/bauteil_hinweis.svg', overlay_width='8.50cm', overlay_height='4.38cm') }}</td>
+    <td>{{ image('images/3_tabellen/04.png', width='7cm', overlay='images/3_tabellen/bauteil_hinweis.svg', overlay_width='8.50cm', overlay_height='4.38cm', uuid='d17fbd43-efa3-4aa4-b582-a4dbcd69e1d8') }}</td>
     <td indent="1cm">Die markierte Bohrung nimmt die Schraube M8 auf.<br><br>Der Pfeil beginnt in dieser Spalte; der Einzug hält den Text frei.</td>
   </tr>
 </table>
@@ -78,4 +78,4 @@ content() gibt einem Teil einer Zelle einen Identifikator, so wie uuid() einem A
 </table>
 {% endcall %}
 
-| Flansch | {% raw %}{% call content(uuid='d4bc4cef-…') %}{% endraw %}Sichtprüfung vor der Montage{% raw %}{% endcall %}{% endraw %}<br>{% raw %}{% call content(uuid='a62024f9-…') %}{% endraw %}- Lochkreis messen{% raw %}{% endcall %}{% endraw %} |
+| Flansch | {% raw %}{% call content(uuid='d4bc4cef-…') %}{% endraw %}Sichtprüfung vor der Montage{% raw %}{% endcall %}{% endraw %}<br>{% raw %}{% call content(uuid='a62024f9-…') %}{% endraw %}- Lochkreis messen{% raw %}{% endcall %}{% endraw %} | {{ uuid('90f66a21-c450-447e-81e3-03fc717f8dfe') }}

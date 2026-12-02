@@ -39,7 +39,8 @@ class Spec:
 
 
 IMAGE_PARAMS = ('src', 'width', 'height', 'scale', 'align', 'border', 'crop', 'wrap', 'title', 'numbered',
-                'anchor', 'alt_text', 'rotate', 'overlay', 'overlay_width', 'overlay_height', 'overlay_x', 'overlay_y')
+                'anchor', 'heading', 'note', 'alt_text', 'rotate', 'overlay', 'overlay_width', 'overlay_height',
+                'overlay_x', 'overlay_y')
 OVERLAY_ARGS = ('overlay_width', 'overlay_height', 'overlay_x', 'overlay_y')
 
 SPECS: dict[str, Spec] = {
@@ -67,8 +68,8 @@ SPECS: dict[str, Spec] = {
     'ref': Spec(('name', 'show'), ('name',)),
     'cite': Spec(('key', 'page'), ('key',)),
     'formula': Spec(('tex', 'align'), ('tex',)),
-    'table': Spec(varargs='widths', kwonly=('type', 'anchor', 'numbered', 'overlay', 'overlay_width',
-                                            'overlay_height'), forms='both', own_line=True),
+    'table': Spec(varargs='widths', kwonly=('type', 'anchor', 'numbered', 'heading', 'note', 'overlay',
+                                            'overlay_width', 'overlay_height'), forms='both', own_line=True),
     'learning_objectives': Spec(varargs='widths', forms='both', own_line=True),
     'link_leo': Spec(varargs='keys'),
     'qr_code': Spec(('text', 'size', 'color', 'alignment'), own_line=True),
@@ -83,8 +84,8 @@ SPECS: dict[str, Spec] = {
 ONCE = {'document', 'logo', 'watermark', 'bibliography'}
 RENAMED = {'title': "document('…')", 'link_lo': "link_leo('…')"}   # a former command: its new call
 STATES = ('development', 'production')   # document(state=…)
-TYPES = ('subject_knowledge', 'self_check', 'activation_tasks', 'tasks', 'exercises', 'exams',
-         'assignment_templates', 'author_assignments')   # document(type=…)
+TYPES = ('subject_knowledge', 'self_check', 'activation_task', 'task', 'exercise', 'exam',
+         'assignment_template', 'author_assignment')   # document(type=…)
 CHAPTER_CALL = re.compile(r'(?<!\w)chapter\s*\(')   # a chapter( call, not subchapter(
 GLOSSAR_CALL = re.compile(r'(?<!\w)glossar\s*\(')
 JINJA_COMMENT = re.compile(r'\{#.*?#\}', re.S)
@@ -318,6 +319,7 @@ class Doc:
         self.lines = masked.split('\n')
         self.flat_lines = flat.split('\n')
         self.html_lines = self._html_regions()
+        self.pipe_lines = self._pipe_tables()
 
         for kind, s, e, inner in tags:
             if kind == 'comment':
@@ -416,8 +418,31 @@ class Doc:
     def is_pipe(self, i: int) -> bool:
         return 0 <= i < len(self.lines) and self.lines[i].lstrip().startswith('|')
 
+    def _pipe_tables(self) -> set[int]:
+        """The lines of each pipe table, as the converter takes them (md_render/checks.py: pipe_table_lines): a run of
+        lines starting with | whose second line is a separator row, or after a table() or learning_objectives() call
+        (its «Tabelle: …» line may stand between); another line starting with | is a paragraph."""
+        out, i = set(), 0
+        while i < len(self.lines):
+            if not self.is_pipe(i):
+                i += 1
+                continue
+            end = i
+            while self.is_pipe(end):
+                end += 1
+            before = [k for k in range(i) if self.lines[k].strip()]
+            if before and re.match(r'Tabelle:\s*\S', self.lines[before[-1]].strip()):
+                before.pop()
+            call = before and re.match(r'(?:\{\{-?|\{%-?\s*call)\s*(?:table|learning_objectives)\s*\(',
+                                       self.lines[before[-1]].strip())
+            separator = end > i + 1 and re.match(r'^\s*\|?\s*:?-{2,}', self.lines[i + 1])
+            if call or separator:
+                out.update(range(i, end))
+            i = end
+        return out
+
     def in_cell(self, i: int) -> bool:
-        return self.is_pipe(i) or i in self.html_lines
+        return i in self.pipe_lines or i in self.html_lines
 
     def is_blank(self, i: int) -> bool:
         return not (0 <= i < len(self.lines)) or self.lines[i].strip() == ''
@@ -1002,6 +1027,8 @@ class Checker:
                       doc, c, '`crop`: 1 to 4 values in % (top right bottom left)')
         if a.get('rotate') is not None:
             self.need(a['rotate'] in (90, 180, 270, -90, -180, -270), doc, c, '`rotate`: ±90, ±180 or ±270')
+        for key in ('heading', 'note'):  # a title above, a note below the picture (Element Title, Element Note)
+            self.text_arg(doc, c, key, required=False)
         if a.get('anchor') is not None:
             self.register_anchor(doc, c, a['anchor'])
         self.file_arg(doc, c, 'overlay')
@@ -1022,6 +1049,8 @@ class Checker:
             table = self.table_ctx.get(c.line)
             layout = table is not None and table.args.get('type') == 'layout'
             self.need(not a.get('wrap'), doc, c, '`wrap` in a table cell')
+            self.need(a.get('heading') is None and a.get('note') is None, doc, c,
+                      '`heading`/`note` not in a table cell (they belong to its `table()`)')
             self.need(a.get('overlay') is None or alone_in_cell(doc, c), doc, c,
                       '`overlay` in a table cell only for a picture alone on its line of the cell')
             if not layout:
@@ -1118,6 +1147,8 @@ class Checker:
         if not lo:
             self.choice_arg(doc, c, 'type', ('default', 'pictures', 'layout'))
             self.bool_arg(doc, c, 'numbered')
+            for key in ('heading', 'note'):  # a title above, a note below the table (Element Title, Element Note)
+                self.text_arg(doc, c, key, required=False)
             self.file_arg(doc, c, 'overlay')
             for key in ('overlay_width', 'overlay_height'):
                 self.len_arg(doc, c, key, ('cm', 'mm', 'pt'))

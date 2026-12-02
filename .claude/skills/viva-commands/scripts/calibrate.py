@@ -109,6 +109,11 @@ CASES = {
     'table_overlay_height_alone': "{% call table('4cm', '*', overlay_height='3cm') %}\n| a | b |\n{% endcall %}",
     'ok_table_overlay': "{% call table('4cm', '*', overlay='images/bauteil.png', overlay_height='3,5cm') %}\n"
                         "| a | b |\n{% endcall %}",
+    'ok_image_heading_note': "{{ image('images/bauteil.png', title='Bauteil', heading='Motor M1', note='Quelle: X') }}",
+    'ok_table_heading_note': "{% call table('4cm', '*', heading='Zum Thema', note='* Gewichtung') %}\nTabelle: Titel\n"
+                             "| a | b |\n| --- | --- |\n| 1 | 2 |\n{% endcall %}",
+    'err_image_heading_in_cell': "| a | b |\n| --- | --- |\n| x | {{ image('images/bauteil.png', heading='H') }} |",
+    'err_table_note_blank': "{% call table('4cm', '*', note='') %}\n| a | b |\n{% endcall %}",
     'table_type_bad': "{% call table('4cm', '*', type='bilder') %}\n| a | b |\n{% endcall %}",
     'table_call_extra_text': "{% call table('4cm', '*') %}\n| a | b |\n\nText.\n{% endcall %}",
     'html_colspan_bad': "<table>\n<tr><td colspan=\"x\">a</td></tr>\n</table>",
@@ -169,7 +174,7 @@ CASES = {
     'man_title_removed': ('_main_.md', 'append', "{{ title('Alt') }}"),
     'man_document_bad_state': ('_main_.md', 'replace:state=\'production\'', "state='entwurf'"),
     'man_document_bad_type': ('_main_.md', "replace:type='subject_knowledge'", "type='theory'"),
-    'man_document_type_positional': ('_main_.md', "replace:state='production', type='subject_knowledge'", "'production', 'exams'"),
+    'man_document_type_positional': ('_main_.md', "replace:state='production', type='subject_knowledge'", "'production', 'exam'"),
     'ref_missing_production': ('_1_text_und_struktur.md', 'append', "\nSiehe {{ ref('weg') }}."),
     'ref_missing_development': [('_main_.md', "replace:state='production'", "state='development'"),
                                 ('_1_text_und_struktur.md', 'append', "\nSiehe {{ ref('weg') }}.")],

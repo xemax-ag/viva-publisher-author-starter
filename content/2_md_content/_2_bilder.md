@@ -34,6 +34,14 @@ Ohne align steht ein Bild in der Mitte; 'left' und 'right' setzen es an den Rand
 
 {% raw %}{{ image('images/bauteil.png', width='5cm', align='left', border=True, title='Links, mit Rahmen') }}{% endraw %}<br>{% raw %}{{{% endraw %} image('images/bauteil.png', width='5cm', align='right', crop='0 25% 0 25%',<br> title='Rechts, links und rechts je 25 % abgeschnitten') }} {{ uuid('d57fe345-4e7f-41c0-85a8-9f84e12cb735') }}
 
+## Titel über und Notiz unter dem Bild {{ uuid('8e04fc91-e426-4e81-8ef6-6ccc5a336289') }}
+
+heading setzt einen Titel über das Bild, note eine Notiz unter das Bild und seine Bildunterschrift, etwa die Quelle. Beide bleiben mit dem Bild auf derselben Seite; sie sind nicht nummeriert und stehen in keinem Verzeichnis. {{ uuid('a0fc7e19-9710-4ed0-b1b7-9c925bf888e6') }}
+
+{{ image('images/2_bilder/02.png', width='5.0cm', title='Flansch', heading='Bauteil B1', note='Quelle: eigene Zeichnung', alt_text=None, uuid='72b4c50e-3f06-448a-9667-945e483b539e') }}
+
+{% raw %}{{{% endraw %} image('images/bauteil.png', width='5cm', title='Flansch', heading='Bauteil B1',<br> note='Quelle: eigene Zeichnung') }} {{ uuid('b2bb8723-3e1b-4a97-bc34-21c5f46ce351') }}
+
 ## Umfliessender Text {{ uuid('bd927a4b-c6ea-449a-a3fc-3ef5f2af0e32') }}
 
 {{ image('images/2_bilder/08.png', width='6.0cm', align='right', wrap=True, title='Flansch, Draufsicht', alt_text=None, uuid='95ca73fa-dda9-400a-a355-c3ddcd2eb797') }}
@@ -52,11 +60,11 @@ Mit numbered=False steht nur der Titel unter dem Bild, ohne «Abbildung n:». ro
 
 {% raw %}{{ image('images/diagramm.svg', width='7cm', rotate=-90, title='Monatswerte, um 90 Grad gedreht', numbered=False) }}{% endraw %} {{ uuid('5928fb3c-b0fa-4066-a5fe-f470f47919a4') }}
 
-## Pfeile und Text über dem Bild
+## Pfeile und Text über dem Bild {{ uuid('d1764764-0925-40be-9e55-81e842c665c5') }}
 
-Mit overlay liegt ein zweites Bild über dem Bild, meist ein durchsichtiges SVG mit Pfeilen, Kreisen und Text. Seine linke obere Ecke ist die des Bildes, overlay_x und overlay_y verschieben sie; ragt es oben oder unten über das Bild hinaus, erhält das Bild dort Platz. Ohne overlay_width und overlay_height ist es so gross wie das Bild; der Build schreibt beide in den Aufruf. Hier ragt es rechts 3 cm über das Bild hinaus:
+Mit overlay liegt ein zweites Bild über dem Bild, meist ein durchsichtiges SVG mit Pfeilen, Kreisen und Text. Seine linke obere Ecke ist die des Bildes, overlay_x und overlay_y verschieben sie; ragt es oben oder unten über das Bild hinaus, erhält das Bild dort Platz. Ohne overlay_width und overlay_height ist es so gross wie das Bild; der Build schreibt beide in den Aufruf. Hier ragt es rechts 3 cm über das Bild hinaus: {{ uuid('a7450541-f941-41e3-a861-c9071cdb7b46') }}
 
-{{ image('images/2_bilder/03.png', width='8cm', overlay='images/2_bilder/bauteil_pfeile.svg', overlay_width='11.00cm', overlay_height='5.00cm', title='Flansch mit markierter Bohrung') }}
+{{ image('images/2_bilder/03.png', width='8cm', overlay='images/2_bilder/bauteil_pfeile.svg', overlay_width='11.00cm', overlay_height='5.00cm', title='Flansch mit markierter Bohrung', uuid='ce06c9f8-0265-46ec-be37-5b9cb64c4338') }}
 
 {% raw %}
 ```markdown
@@ -65,7 +73,7 @@ Mit overlay liegt ein zweites Bild über dem Bild, meist ein durchsichtiges SVG 
 ```
 {% endraw %}
 
-Pfeile, Kreise, Rechtecke und Textfelder, die in Word über ein Bild gezeichnet sind, übernimmt der Word-Import so als Overlay, auch gruppiert.
+Pfeile, Kreise, Rechtecke und Textfelder, die in Word über ein Bild gezeichnet sind, übernimmt der Word-Import so als Overlay, auch gruppiert. {{ uuid('2bd8e895-49c1-44c5-a650-c15edc68f5c2') }}
 
 ## Markdown-Bild und Platzhalter {{ uuid('32bec117-2169-4eca-bfd4-f6bead1ca124') }}
 

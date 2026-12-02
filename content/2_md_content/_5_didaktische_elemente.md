@@ -20,7 +20,7 @@ Die Spaltenbreiten der Lernzieltabelle sind wählbar, hier in der Zeilenform dir
 | LZ_0104 | Sie erstellen aus dem Markdown ein Word-Dokument und ein PDF. |
 {% endcall %}
 
-Am Ende eines Titels oder Absatzes verknüpft link_leo() den ganzen Abschnitt oder diesen Absatz mit einem Lernziel; der Word-Kommentar steht dann über dem ganzen Titel oder Absatz. So gehört dieser Absatz zum Lernziel LZ_0102. {{ link_leo('E27A4E68-2441-44A1-9591-C228C4665F45') }}
+Am Ende eines Titels oder Absatzes verknüpft link_leo() den ganzen Abschnitt oder diesen Absatz mit einem Lernziel; der Word-Kommentar steht dann über dem ganzen Titel oder Absatz. So gehört dieser Absatz zum Lernziel LZ_0102. {{ link_leo('E27A4E68-2441-44A1-9591-C228C4665F45', uuid='9530d9be-550f-4eb8-a109-0d36edd23b7b') }} {{ uuid('3321d8af-6c6a-4f57-a2bb-2e1883c2c2ea') }}
 
 {% raw %}{{ label('Lernziele', icon='learning_objective') }}{% endraw %}<br><br>{% raw %}{% call learning_objectives() %}{% endraw %}<br>| LZ_0101 {% raw %}{{ link_leo('51620B64-F785-4D0C-B5B3-EEFF051576CA') }}{% endraw %} | Sie schreiben ein Kapitel in Markdown … |<br>| LZ_0103 | Sie gestalten Hinweise, Rahmen und Aufgaben … |<br>{% raw %}{% endcall %}{% endraw %}<br><br>{% raw %}{{ learning_objectives('2.5cm', '13.5cm') }}{% endraw %}<br>| LZ_0104 | Sie erstellen aus dem Markdown ein Word-Dokument und ein PDF. |<br><br>So gehört dieser Absatz zum Lernziel LZ_0102. {% raw %}{{ link_leo('E27A4E68-2441-44A1-9591-C228C4665F45') }}{% endraw %} {{ uuid('1173d922-00b3-4d04-8954-80f374fe0fdf') }}
 
@@ -76,7 +76,7 @@ Wertelisten enthalten zusätzlich einen Platzhalter für «nicht zugeordnet». {
 
 ## Rahmen {{ uuid('deedca2c-fdc2-4dd5-a890-0dc67c32f636') }}
 
-frame() setzt den folgenden Absatz oder die folgende Liste in einen Kasten mit farbiger Linie, etwa eine Definition. Farbe, Hintergrund und Linienstärke sind wählbar. {{ uuid('9a18b0aa-7ac3-48a2-9bad-81dfe015e184') }}
+frame() setzt den folgenden Absatz oder die folgende Liste in einen Kasten mit farbiger Linie, etwa eine Definition. Farbe, Hintergrund und Linienstärke sind wählbar. In Word ist der Kasten ein Absatz in der Formatvorlage Frame. {{ uuid('9a18b0aa-7ac3-48a2-9bad-81dfe015e184') }}
 
 {{ frame(uuid='7a74379a-2a12-4312-85cb-5016cd3784aa') }}
 **Manifest****:** die Datei \_main\_.md, die die Teile des Dokuments in ihrer Reihenfolge aufzählt.

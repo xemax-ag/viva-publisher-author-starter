@@ -118,7 +118,7 @@ Wertelisten enthalten zusätzlich einen Platzhalter für «nicht zugeordnet».
 
 ## Rahmen
 
-`frame()` setzt den folgenden Absatz oder die folgende Liste in einen Kasten mit farbiger Linie, etwa eine Definition. Farbe, Hintergrund und Linienstärke sind wählbar.
+`frame()` setzt den folgenden Absatz oder die folgende Liste in einen Kasten mit farbiger Linie, etwa eine Definition. Farbe, Hintergrund und Linienstärke sind wählbar. In Word ist der Kasten ein Absatz in der Formatvorlage Frame.
 
 {{ frame() }}
 **Manifest:** die Datei `_main_.md`, die die Teile des Dokuments in ihrer Reihenfolge aufzählt.

@@ -38,7 +38,7 @@ may edit.
    Read its *Writing a call* section and the *Overview* table once per session. Then read the section of each
    command you use before you write it, because the details (units, allowed values, combinations) live there.
    Each command has a heading of its own (`grep -n '^### image' <skill>/references/COMMANDS.md`). The file is a
-   copy of the converter's `viva_publisher_converter/md_render/COMMANDS.md`. If a converter checkout is at hand
+   copy of the converter's `viva_publisher_converter/COMMANDS.md`. If a converter checkout is at hand
    (see step 4) and its copy differs, the converter's copy is newer.
 2. **`<skill>/assets/demo_starter/`** is a complete document that passes the checker and uses every command. Copy
    its patterns:
@@ -49,7 +49,7 @@ may edit.
    | `cover.md`, `impressum.md`, `management_summary.md`, `glossar.md`, `quellen.md` | the formats of these files |
    | `_1_text_und_struktur.md` | headings + `anchor()`, bold/italic, `color()`, `<br>`, escapes, lists, `{% call list() %}`, `link()`, `ref()`, `footnote()`, `cite()`, `index()`, `uuid()`, comments, code blocks, `page_break()` |
    | `_2_bilder.md` | `image()` with every option (also `overlay`: arrows over a picture, reaching beside it), Markdown picture, placeholder `((…))`, `qr_code()`, `grid()` |
-   | `_3_0_tabellen.md` | pipe tables, `Tabelle:` captions, `table()` widths/anchor/`numbered`; the chapter of the two subchapters below |
+   | `_3_0_tabellen.md` | pipe tables, `Tabelle:` captions, `table()` widths/anchor/`numbered`/`heading`/`note`; the chapter of the two subchapters below |
    | `_3_1_html_tabellen.md` | a subchapter (no `#` heading, starts at `##`): how `subchapter()` and `document(state=…)` work, HTML tables, colspan/rowspan, turned cells, row `height`, `bgcolor`, a table's `overlay` |
    | `_3_2_bilder_in_tabellen.md` | a subchapter: `type='pictures'`, `type='layout'`, a cell picture with its `overlay` beside a cell with `indent`, `content()` |
    | `_4_formeln.md` | `formula()` inline, on its own line, `align`, LaTeX examples |
@@ -110,6 +110,7 @@ escapes (`3\. Schritt`, `\# kein Titel`, `2\*3`). For everything else:
 | picture not yet available | `((aufbau.png))` placeholder. An `image()` pointing to a missing file is a problem. |
 | «siehe Abbildung 3 / Tabelle 2 / Abschnitt 1.2» | `{{ ref('abb_aufbau') }}` (`'title'`, `'page'` for title or page) + an anchor on the target. Never hard-code numbers. |
 | table + «Tabelle 2: Werte» | `Tabelle: Werte` directly above the table (no blank line), `{{ table(…widths…) }}` or `{% call table(…) %}` around it |
+| a line above or below a table or picture that belongs to it («Zum Thema …:», «* Mögliche Gewichtung», «Quelle: …»; Word: Element Title, Element Note) | `heading='…'` / `note='…'` of its `table()` or `image()`, not a paragraph of its own: kept on the element's page, unnumbered, not listed; the note below the caption. Not on a picture in a table cell. |
 | merged cells, multi-line cells, `\|` in a cell | an HTML `<table>` (pipe tables cannot do these) |
 | a solution in a table cell (red), an aligned, turned, coloured or indented cell | on a `<td>`/`<th>` of an HTML table: `solution` without a value (`<td solution>X</td>`: the cell's text in the style Solutions, red by the template), `align="center"`/`"right"`, `valign="middle"`/`"bottom"`, `vertical="up"`/`"down"`, `bgcolor="#A6D4DC"` (the cell's background, `#RRGGBB`), `indent="1.25cm"` (the cell's text indented on the left) |
 | lines or circles drawn over a table (a path from cell to cell, a marked cell) | `overlay='images/…/01.svg'` in its `table()` call: a transparent SVG over the whole table, from its top-left corner (an SVG of your own is stretched to the table, the Word import's is fitted: its circles stay round); without `overlay_height` the PDF step measures the table, and the build writes `overlay_width` and `overlay_height` into the call (each it lacks): every overlay call then shows both, change them by hand |
@@ -127,7 +128,7 @@ escapes (`3\. Schritt`, `\# kein Titel`, `2\*3`). For everything else:
 | «Hinweis» label above a normal paragraph (no box) | `{{ label('Hinweis', icon='bell', offset_x='4mm') }}`, blank line, the paragraph. No `offset_y`: it reaches into a `note()` box and is a problem without one. |
 | example / summary / link to a quiz | `label('Beispiel', icon='magnifying_glass')`, `label('Zusammenfassung', icon='summary')`, `label('Selbstkontrolle', icon='arrow_right', link='https://…')` + `{{ qr_code('https://…') }}` |
 | exercise, solution, other boxes | `> [!AUFGABE] Aufgabe 1: Titel` then `> text` lines; also `LOESUNG`, `HINWEIS`, `MERKSATZ`, `LERNZIEL`, `SELBSTKONTROLLE`, `KOMMENTAR` (an unknown kind becomes a Hinweis) |
-| definition that should stand out | `{{ frame() }}` directly above the paragraph (`color=`, `background=`, `thickness=`) |
+| definition that should stand out (Word: style Frame, or a paragraph with a box border) | `{{ frame() }}` directly above the paragraph (`color=`, `background=`, `thickness=`) |
 | coloured warning text | `{{ color('Lebensgefahr!') }}` (default signal red) |
 | note for the editor, visible in Word | `<!-- … -->` becomes an author comment in Word (style Author Comment) |
 | note that must not appear anywhere | `{# … #}` or `[//]: # (…)` |
@@ -153,7 +154,8 @@ These are the mistakes the render step most often rejects. The full lists are in
   exception is `content()` inside a cell. A `note`/`frame` call holds only paragraphs, lists and `formula()`
   lines. A `table` call holds only the `Tabelle:` line and the table. `list()` and `content()` exist only as calls.
 - **Tables.** Give one width per column, either `cm`/`mm`/`pt`/`%` or `*` (the `*` columns share the rest). The
-  fixed widths add up to at most the 16 cm text column. `anchor=` and `numbered=False` need the `Tabelle:` line.
+  fixed widths add up to at most the 16 cm text column. `anchor=` and `numbered=False` need the `Tabelle:` line;
+  `heading=` and `note=` (a title above, a note below) work on every table type.
   Tables with `type='pictures'` or `type='layout'` have no `Tabelle:` line. An HTML table takes only the tags of
   COMMANDS.md (no `<u>`, no table in a cell, no text outside a cell); on a cell `vertical` is `up`/`down`, `align`
   `left`/`center`/`right`, `valign` `top`/`middle`/`bottom`, `bgcolor` `#RRGGBB`, `indent` a length in
@@ -181,8 +183,8 @@ These are the mistakes the render step most often rejects. The full lists are in
   then missing is only a warning: a `ref()` without its anchor (the Word document shows `??`), a `cite()` without
   `bibliography()` or entry (`[?]`), an `index()` without `keyword_index()`, a `glossar()` commented out (its terms
   are not linked). With `state='production'` (the default) each is an error. `type` says what kind of content the
-  document holds: `'subject_knowledge'` (default, Fachwissen), `'self_check'`, `'activation_tasks'`, `'tasks'`,
-  `'exercises'`, `'exams'`, `'assignment_templates'` or `'author_assignments'`. The former `title()` no longer exists. A `subchapter()` stands
+  document holds: `'subject_knowledge'` (default, Fachwissen), `'self_check'`, `'activation_task'`, `'task'`,
+  `'exercise'`, `'exam'`, `'assignment_template'` or `'author_assignment'`. The former `title()` no longer exists. A `subchapter()` stands
   right after its `chapter()` or another `subchapter()`; commenting out the `chapter()` line leaves out its
   subchapters too (they are never appended to the chapter before it).
 

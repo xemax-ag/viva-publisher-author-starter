@@ -38,9 +38,9 @@ Tabelle: Dateien eines Dokuments<br>| Datei | Inhalt |<br>| --- | --- |<br>| \_m
 
 ## Spaltenbreiten und Verweis {{ uuid('5ef4ecfa-eed5-4ffb-a75b-971842e8f037') }}
 
-Eine Breite pro Spalte, in cm, mm, pt oder Prozent; die Spalten mit \* teilen sich den Rest. anchor macht die Tabelle zum Ziel eines Verweises: {{ ref('si_basiseinheiten', uuid='d7ac728b-0683-4abc-93ab-35bba7158be4') }} nennt die sieben Basiseinheiten des Internationalen Einheitensystems {{ cite('iso80000', uuid='84f9958d-8d35-41bb-bf6b-514ebe5ac6cb') }}. {{ uuid('7f741554-b803-462b-ac5a-07ac33c4b2ce') }}
+Eine Breite pro Spalte, in cm, mm, pt oder Prozent; die Spalten mit \* teilen sich den Rest. anchor macht die Tabelle zum Ziel eines Verweises: {{ ref('si_basiseinheiten', uuid='d7ac728b-0683-4abc-93ab-35bba7158be4') }} nennt die sieben Basiseinheiten des Internationalen Einheitensystems {{ cite('iso80000', uuid='84f9958d-8d35-41bb-bf6b-514ebe5ac6cb') }}. heading setzt einen Titel über die Tabelle, note eine Notiz unter sie und ihre Beschriftung; beide bleiben mit der Tabelle auf einer Seite, ohne Nummer und ohne Eintrag im Tabellenverzeichnis. {{ uuid('7f741554-b803-462b-ac5a-07ac33c4b2ce') }}
 
-{% call table('5.5cm', '3.0cm', '7.5cm', anchor='si_basiseinheiten', uuid='d43b8b45-7b50-4b71-8c6a-1c35ec0f1be5') %}
+{% call table('5.5cm', '3.0cm', '7.5cm', anchor='si_basiseinheiten', heading='Die sieben Basiseinheiten', note='Alle anderen SI-Einheiten sind aus diesen sieben abgeleitet.', uuid='d43b8b45-7b50-4b71-8c6a-1c35ec0f1be5') %}
 Tabelle: SI-Basiseinheiten
 <table>
   <thead>

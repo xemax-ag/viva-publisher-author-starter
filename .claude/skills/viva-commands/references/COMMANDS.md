@@ -66,6 +66,14 @@ a font of the computer that has them — they look a little different from the t
 of Wingdings (Insert › Symbol, e.g. the boxes of a check list) as □ and a character of the font Symbol as its
 character; another symbol it leaves out and lists in `CONVERT.md`.
 
+## Superscript and subscript
+
+`H<sub>2</sub>O`, `Fläche in m<sup>2</sup>`, `Raytracing <sup>1)</sup>` — text in superscript or subscript: in Word the
+text's font with Word's superscript or subscript, not an equation (unlike `formula()`). Markdown and inline calls work
+inside (`**m**<sup>**2**</sup>`, `<sup>{{ color('1)') }}</sup>`), also in the cells of a pipe table and of an HTML
+table. The template import writes a superscript or subscript of Word so, its bold and italic inside the tag; `<sup>` as
+text is escaped, `\<sup>`. An exponent or index inside a formula stays LaTeX: `{{ formula('x^{2}') }}`.
+
 ## The Word imports
 
 Two importers write a document's files from a Word document into `content/<document>/`, every call with a `uuid=`,
@@ -107,7 +115,7 @@ and list what they could not write as it is in `CONVERT.md` and `CONVERT.json`:
 | [`glossar`](#glossar) | manifest | `src='glossar.md'` | the Glossar |
 | [`bibliography`](#bibliography) | manifest | `src='quellen.md'`, `title='Quellenverzeichnis'` | the list of the sources cited with `cite()` |
 | [`keyword_index`](#keyword_index) | manifest | – | the Stichwortverzeichnis |
-| [`image`](#image) | manifest, chapter | `src`, `width`, `height`, `scale`, `align`, `border`, `crop`, `wrap`, `title`, `numbered`, `anchor`, `alt_text`, `rotate`, `overlay`, `overlay_width`, `overlay_height`, `overlay_x`, `overlay_y` | a picture |
+| [`image`](#image) | manifest, chapter | `src`, `width`, `height`, `scale`, `align`, `border`, `crop`, `wrap`, `title`, `numbered`, `anchor`, `heading`, `note`, `alt_text`, `rotate`, `overlay`, `overlay_width`, `overlay_height`, `overlay_x`, `overlay_y` | a picture |
 | [`page_break`](#page_break) | manifest, chapter | – | a page break |
 | [`index`](#index) | chapter, inline | `entry`, `sub=None` | an entry of the Stichwortverzeichnis |
 | [`link`](#link) | chapter, inline | `url`, `text=None` | a hyperlink to a URL |
@@ -117,7 +125,7 @@ and list what they could not write as it is in `CONVERT.md` and `CONVERT.json`:
 | [`ref`](#ref) | chapter, inline | `name`, `show='number'` | a reference to a heading, figure or table: its number, title or page, a link |
 | [`cite`](#cite) | chapter, inline | `key`, `page=None` | a citation of a source: «[1]», «[1, S. 23]», a link to its entry of `bibliography()` |
 | [`formula`](#formula) | chapter, inline or own line | `tex`, `align='left'` | a Word equation |
-| [`table`](#table) | chapter | `*widths`, `type='default'`, `anchor=None`, `numbered=True` | the column widths of the next table (`type='pictures'`: pictures side by side; `type='layout'`: text and pictures in columns) |
+| [`table`](#table) | chapter | `*widths`, `type='default'`, `anchor=None`, `numbered=True`, `heading=None`, `note=None` | the column widths of the next table (`type='pictures'`: pictures side by side; `type='layout'`: text and pictures in columns) |
 | [`learning_objectives`](#learning_objectives) | chapter | `*widths='2.3cm', '13.7cm'` | the next table as the learning objectives |
 | [`link_leo`](#link_leo) | chapter, after the number of a learning objective, or at the end of a heading or a text paragraph | `*keys` | its keys in the database futuremem (link learning objective): a Word comment `link_leo: …` on the number, the heading or the paragraph |
 | [`qr_code`](#qr_code) | chapter | `text=None`, `size='2.5cm'`, `color='#007DB3'`, `alignment='left'` | a QR code (without text a warning sign) |
@@ -133,12 +141,12 @@ and list what they could not write as it is in `CONVERT.md` and `CONVERT.json`:
 
 ### document
 
-`{{ document('Antriebstechnik') }}`, `{{ document('Antriebstechnik', state='development', type='exercises') }}` — the
+`{{ document('Antriebstechnik') }}`, `{{ document('Antriebstechnik', state='development', type='exercise') }}` — the
 document title (header field TITLE), also the title of the cover if the cover does not set one, the document's state
 and its type. `title` must not be empty. `type`, what kind of content the document holds, a content type of the
 Literaturdatenbank: `'subject_knowledge'` (default, Fachwissen: a textbook), `'self_check'` (Selbstkontrolle),
-`'activation_tasks'` (Aktivierungsaufgaben), `'tasks'` (Aufgaben), `'exercises'` (Übungen), `'exams'` (Prüfungen),
-`'assignment_templates'` (Auftragsvorlagen) or `'author_assignments'` (Autorenaufträge); the converter does not use it
+`'activation_task'` (Aktivierungsaufgabe), `'task'` (Aufgabe), `'exercise'` (Übung), `'exam'` (Prüfung),
+`'assignment_template'` (Auftragsvorlage) or `'author_assignment'` (Autorenauftrag); the converter does not use it
 yet. `state`:
 
 - `'production'` (default): the document is finished. A reference without its target (table below) is a problem: the
@@ -325,6 +333,8 @@ the placeholder `((bild.png))`).
 | `title` | `'Aufbau'` | the numbered caption below the picture (listed by `list_of_illustrations()`) |
 | `numbered` | `False` | the caption only its `title`, without «Abbildung n:», in the same style and place (on the page of its picture, with `wrap` in its frame); listed by `list_of_illustrations()` with its title alone (not with `unnumbered=False`); only with `title` |
 | `anchor` | `'aufbau'` | its name, a target of [`ref()`](#ref): «Abbildung 1.2», its title, its page; only with `title` |
+| `heading` | `'Motor M1'` | a title above the picture in the style Element Title, on the page of its picture (Markdown); unnumbered, not listed, no target of `ref()`; with `wrap` in its frame; not in a table cell |
+| `note` | `'Quelle: Hersteller'` | a note below the picture and its caption in the style Element Note, on the page of its picture (Markdown); unnumbered, not listed; with `wrap` in its frame; not in a table cell |
 | `rotate` | `-90` | the picture turned by 90, 180 or 270 degrees clockwise (negative: counter-clockwise; anything else is a problem) before the other options: `width`, `height`, `scale`, `crop` and `align` apply to the turned picture (`width='9.9cm', rotate=-90`: a landscape chart 9.9 cm wide and as tall as it is long); the converter turns the picture itself, not the Word shape, the file stays |
 | `alt_text` | `'Schaltplan des Motors'` | the picture's alternative text in Word (Alt Text: screen readers, the PDF); `None` (the default; both imports write it so, to be filled in): none; a Markdown picture `![…](…)` takes its `[…]` |
 | `overlay` | `'images/1_k/03.svg'` | a picture over the picture, e.g. a transparent SVG of arrows, circles or text (see below); relative to the chapter like the picture's file (a leading `/`: the manifest folder), it must exist; not with `wrap`; in a table cell only for a picture alone on its line of the cell |
@@ -386,8 +396,9 @@ circles, lines or text — for a picture what a table's overlay is for a table (
 The picture is never wider than the text column. In a cell of a pipe table or an HTML table the call puts the picture
 into its cell (with text around it if wanted): `width`, `height`, `scale`, `crop`, `border` and `align` work there,
 `wrap` and `title` are problems (so `numbered=False` too) — but in a `table(type='layout')`, where `title` and
-`numbered` give the caption below the picture —, and `overlay` only for a picture alone on its line of the cell; the
-picture is at most as wide as its column.
+`numbered` give the caption below the picture —, `heading` and `note` in any table (they belong to the table:
+`table(heading=…, note=…)`), and `overlay` only for a picture alone on its line of the cell; the picture is at most as
+wide as its column.
 
 ### page_break
 
@@ -486,8 +497,14 @@ table's name, a target of [`ref()`](#ref)
 («Tabelle 1.2», its title, its page); it needs the `Tabelle: …` line. `numbered=False`: the caption without
 «Tabelle n:», only its title (in the same style and place; listed by [`list_of_tables()`](#list_of_tables) without
 number, `ref()` gives its title); it needs the `Tabelle: …` line. In the Word document the caption stands below
-the table, in the style Figure Caption like the caption of a picture, the table's last row kept with it; the
-template import reads a Figure Caption right below a table, or a Figure Title right above it, as its `Tabelle: …` line.
+the table, in the style Figure Caption like the caption of a picture, the table's last row kept with it.
+`heading='Zum Thema Funktionsumfang:'`: a title above the table in the style Element Title, `note='* Mögliche
+Gewichtung'`: a note below the table and its caption in the style Element Note — both Markdown, unnumbered, not listed
+(no target of `ref()`), on the page of the table (the title kept with its first row, the last row with the caption
+and the note); every table type. The template import reads a Figure Caption right below a table as its `Tabelle: …`
+line (an Element Title right above it too if it is numbered «Tabelle n: …», as older documents have it — their style
+Figure Title is today's Element Title), an unnumbered Element Title right above it as `heading=` and an Element Note
+right below it (and its caption) as `note=`; pictures likewise (`image(heading=…, note=…)`).
 
 The same around its table (both imports write it so): `{% call table(…) %}` and `{% endcall %}` on lines of
 their own, between them the `Tabelle: …` line (if any) and the table, nothing else:
@@ -504,7 +521,8 @@ Tabelle: Motorarten
 An HTML table runs from a line starting with `<table` to the line with `</table>` (empty lines inside are allowed) and
 is a table like a pipe table, with or without `table()`, `learning_objectives()` or a
 `Tabelle: …` line before it. Its tags: `<thead>`, `<tbody>`, `<tfoot>`, `<tr>`, `<th>`, `<td>`, in the cells
-`<strong>` or `<b>`, `<em>` or `<i>`, `<a href="…">`, `<br>` and `<p>` (a line break); white space as in HTML, entities
+`<strong>` or `<b>`, `<em>` or `<i>`, `<sup>` and `<sub>` ([superscript and subscript](#superscript-and-subscript)),
+`<a href="…">`, `<br>` and `<p>` (a line break); white space as in HTML, entities
 like `&amp;`, calls like `image()` and Markdown in the cells as in a pipe table:
 
 ```markdown
@@ -530,8 +548,8 @@ cells and the `rowspan` cells above it take, so the widths of `table()` are thos
 
 `colspan="m"` on a `<td>` or `<th>`: the cell and the m − 1 cells beside it are one cell (in Word merged
 horizontally); the row's next cell follows after them. `rowspan="n"`: the cell and the n − 1 cells below it are one
-cell (in Word merged vertically, its text at the top); the rows below leave its columns out, their cells go to the
-next free column. Both together: a block of n rows and m columns. As in HTML a rowspan stays within the header rows
+cell (in Word merged vertically, its text at the top; its rows stay together on one page, in Word and in the PDF,
+unless they are longer than a page); the rows below leave its columns out, their cells go to the next free column. Both together: a block of n rows and m columns. As in HTML a rowspan stays within the header rows
 (`<thead>`) or within the rows below them, e.g. a text beside a table of values (four widths: the two columns of the
 values, an empty gap column, the text):
 
@@ -824,10 +842,12 @@ A picture table (`type='pictures'`): pictures side by side, below each its capti
 `{{ frame(color='#FFC000') }}`, `{{ frame(color='#00B0F0', background='#E6F7FD', thickness='2pt') }}` — on a line of its
 own directly before a paragraph or a list (no empty line between): that block in a box with a coloured frame, e.g. a
 definition that stands out. Its lines are `color` (`#RRGGBB`, default the accent colour `#03A4C0`) and `thickness` wide
-(pt, mm or cm, from 0.25 pt to 6 pt; default `1.5pt`), its background `background` (`#RRGGBB`; without one white). The
-box has the indents of a `note()` box; its Markdown as usual (bold, italic, links, `formula()`, `index()`), a list
-item with «– » (numbered: «1.», «2.», …) before its text. Each `frame()` is a box of its own (two one after another are
-two boxes). A `frame()` without a paragraph or a list directly below it is a problem:
+(pt, mm or cm, from 0.25 pt to 6 pt; default `1.5pt`), its background `background` (`#RRGGBB`; without one white). In
+Word the box is a paragraph in the style Frame, the box of the defaults; another colour or width are lines of the
+paragraph's own and a background its own shading (Start › Rahmenlinien › Rahmen und Schattierung) — the Word import
+reads them back. The box has the indents of a `note()` box; its Markdown as usual (bold, italic, links, `formula()`,
+`index()`), a list item with «– » (numbered: «1.», «2.», …) before its text. Each `frame()` is a box of its own (two
+one after another are two boxes). A `frame()` without a paragraph or a list directly below it is a problem:
 
 ```markdown
 {{ frame(color='#FFC000') }}
@@ -883,6 +903,9 @@ too (it would be lost): `content()` identifies a cell's text.
 `Die Spannung steigt. {{ uuid('0f8fad5b-d9cb-469f-a165-70867728950e') }}` — the identifier of a heading or a
 paragraph, a UUID of version 4, after the text it identifies: in a heading at its end, in a paragraph after its text
 (the end of its last line is the place to aim for). One per heading or paragraph; a list item is a paragraph of its own.
+So is a row `Key: value` of the imprint (under `#### …` of `cover.md` or `impressum.md`): its uuid at the end of
+the row. A line that starts with `|` but belongs to no table (no separator row, no `table()` before it) is a
+paragraph and takes a uuid like one.
 Alone on a line, before the text, inside a heading, a second one in a paragraph or one in a table cell (there:
 [`content()`](#content)) is a problem. The conversion drops it with the spaces before it and puts the heading, paragraph or list
 item in a content control tagged with it (see **uuid** above); the text shows nothing of it.

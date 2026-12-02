@@ -53,6 +53,19 @@ Ohne `align` steht ein Bild in der Mitte; `'left'` und `'right'` setzen es an de
 ```
 {% endraw %}
 
+## Titel über und Notiz unter dem Bild
+
+`heading` setzt einen Titel über das Bild, `note` eine Notiz unter das Bild und seine Bildunterschrift, etwa die Quelle. Beide bleiben mit dem Bild auf derselben Seite; sie sind nicht nummeriert und stehen in keinem Verzeichnis.
+
+{{ image('images/bauteil.png', width='5cm', title='Flansch', heading='Bauteil B1', note='Quelle: eigene Zeichnung') }}
+
+{% raw %}
+```markdown
+{{ image('images/bauteil.png', width='5cm', title='Flansch', heading='Bauteil B1',
+         note='Quelle: eigene Zeichnung') }}
+```
+{% endraw %}
+
 ## Umfliessender Text
 
 {{ image('images/bauteil.png', width='6cm', align='right', wrap=True, title='Flansch, Draufsicht') }}
