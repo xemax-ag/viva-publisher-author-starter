@@ -4,12 +4,12 @@ Lehrmittel gliedern den Stoff mit wiederkehrenden Elementen: Lernziele am Anfang
 
 ## Lernziele {{ uuid('a9f6b338-a830-47ad-a51c-5832aca71318') }}
 
-Ein Etikett mit label() kündigt die Lernziele an; learning_objectives() macht die folgende Tabelle zur Lernzieltabelle, ein Lernziel pro Zeile. Die Nummer LZ\_… wird ein Link auf das Lernziel; link_leo() nach der Nummer verknüpft es mit seinen Schlüsseln in der Datenbank futuremem, als Word-Kommentar auf der Nummer. {{ uuid('d946f25d-aa88-4a13-86d6-0b04832d383e') }}
+Ein Etikett mit label() kündigt die Lernziele an; learning_objectives() macht die folgende Tabelle zur Lernzieltabelle, ein Lernziel pro Zeile. Die Nummer LZ\_… wird ein Link auf das Lernziel; link_leo() nach der Nummer verknüpft es mit seinen Schlüsseln in der Datenbank futuremem, als Word-Kommentar auf der Nummer, mit year= nur in bestimmten futuremem-Jahren. {{ uuid('d946f25d-aa88-4a13-86d6-0b04832d383e') }}
 
 {{ label('Lernziele', icon='learning_objective', uuid='54c79ea0-0eef-47e6-8b85-d673241c63e6') }}
 
 {% call learning_objectives(uuid='7120b0e4-672f-41ee-9924-31ff5d56471e') %}
-| LZ_0101 {{ link_leo('51620B64-F785-4D0C-B5B3-EEFF051576CA', uuid='163df6c8-a3d9-45b6-8667-2ea009987742') }} | Sie schreiben ein Kapitel in Markdown mit Überschriften, Listen und Verweisen. |
+| LZ_0101 {{ link_leo('51620B64-F785-4D0C-B5B3-EEFF051576CA', year='>=26', uuid='163df6c8-a3d9-45b6-8667-2ea009987742') }} | Sie schreiben ein Kapitel in Markdown mit Überschriften, Listen und Verweisen. |
 | LZ_0102 {{ link_leo('E27A4E68-2441-44A1-9591-C228C4665F45', '3082EC75-46DA-4614-B452-1F4F9B1AD77A', uuid='6d85a1db-7ea4-40ac-b7e8-b64298689a58') }} | Sie setzen Bilder, Tabellen und Formeln mit den passenden Befehlen. |
 | LZ_0103 | Sie gestalten Hinweise, Rahmen und Aufgaben mit den Formatvorlagen der Vorlage. |
 {% endcall %}
@@ -20,9 +20,26 @@ Die Spaltenbreiten der Lernzieltabelle sind wählbar, hier in der Zeilenform dir
 | LZ_0104 | Sie erstellen aus dem Markdown ein Word-Dokument und ein PDF. |
 {% endcall %}
 
-Am Ende eines Titels oder Absatzes verknüpft link_leo() den ganzen Abschnitt oder diesen Absatz mit einem Lernziel; der Word-Kommentar steht dann über dem ganzen Titel oder Absatz. So gehört dieser Absatz zum Lernziel LZ_0102. {{ link_leo('E27A4E68-2441-44A1-9591-C228C4665F45', uuid='9530d9be-550f-4eb8-a109-0d36edd23b7b') }} {{ uuid('3321d8af-6c6a-4f57-a2bb-2e1883c2c2ea') }}
+Am Ende eines Titels oder Absatzes verknüpft link_leo() den ganzen Abschnitt oder diesen Absatz mit einem Lernziel; der Word-Kommentar steht dann über dem ganzen Titel oder Absatz. So gehört dieser Absatz zum Lernziel LZ_0102, in den futuremem-Jahren 2026 und 2027. {{ link_leo('E27A4E68-2441-44A1-9591-C228C4665F45', year=[26, 27], uuid='9530d9be-550f-4eb8-a109-0d36edd23b7b') }} {{ uuid('3321d8af-6c6a-4f57-a2bb-2e1883c2c2ea') }}
 
-{% raw %}{{ label('Lernziele', icon='learning_objective') }}{% endraw %}<br><br>{% raw %}{% call learning_objectives() %}{% endraw %}<br>| LZ_0101 {% raw %}{{ link_leo('51620B64-F785-4D0C-B5B3-EEFF051576CA') }}{% endraw %} | Sie schreiben ein Kapitel in Markdown … |<br>| LZ_0103 | Sie gestalten Hinweise, Rahmen und Aufgaben … |<br>{% raw %}{% endcall %}{% endraw %}<br><br>{% raw %}{{ learning_objectives('2.5cm', '13.5cm') }}{% endraw %}<br>| LZ_0104 | Sie erstellen aus dem Markdown ein Word-Dokument und ein PDF. |<br><br>So gehört dieser Absatz zum Lernziel LZ_0102. {% raw %}{{ link_leo('E27A4E68-2441-44A1-9591-C228C4665F45') }}{% endraw %} {{ uuid('1173d922-00b3-4d04-8954-80f374fe0fdf') }}
+Mit year= gilt link_leo() nur in den genannten futuremem-Jahren, zweistellig: ein Jahr (27), eine Liste ([26, 27]), ein Vergleich ('>=26', '>26', '<=27', '<27') oder ein Bereich ('26-28', beide Jahre eingeschlossen); ohne year= in jedem Jahr. Ein Jahr, das futuremem noch nicht hat, gilt auch: '>=26' schliesst 2028 ein, sobald es futuremem gibt. Der Word-Kommentar nennt die Jahre nach den Schlüsseln, etwa «link_leo: …; year: 26, 27». {{ uuid('db9cf15d-11b8-400f-9365-e0bf549e1adb') }}
+
+{% raw %}{{ label('Lernziele', icon='learning_objective') }}{% endraw %}<br><br>{% raw %}{% call learning_objectives() %}{% endraw %}<br>| LZ_0101 {% raw %}{{ link_leo('51620B64-F785-4D0C-B5B3-EEFF051576CA', year='>=26') }}{% endraw %} | Sie schreiben ein Kapitel in Markdown … |<br>| LZ_0103 | Sie gestalten Hinweise, Rahmen und Aufgaben … |<br>{% raw %}{% endcall %}{% endraw %}<br><br>{% raw %}{{ learning_objectives('2.5cm', '13.5cm') }}{% endraw %}<br>| LZ_0104 | Sie erstellen aus dem Markdown ein Word-Dokument und ein PDF. |<br><br>So gehört dieser Absatz zum Lernziel LZ_0102, in den futuremem-Jahren 2026 und 2027. {% raw %}{{ link_leo('E27A4E68-2441-44A1-9591-C228C4665F45', year=[26, 27]) }}{% endraw %} {{ uuid('1173d922-00b3-4d04-8954-80f374fe0fdf') }}
+
+### Verknüpfung eines Titels mit futuremem {{ uuid('56812912-f3f8-4f83-ac6c-87e7cdb98ba8') }}
+{% call link_fm() %}
+{
+  "uuid": "c4f44975-7afd-45c2-b1f0-30aa8d15f075",
+  "pk_lze2bpl": {
+    "26": ["E27A4E68-2441-44A1-9591-C228C4665F45"],
+    "27": ["E27A4E68-2441-44A1-9591-C228C4665F45", "3082EC75-46DA-4614-B452-1F4F9B1AD77A"]
+  }
+}
+{% endcall %}
+
+link_fm() direkt unter einem Titel hält seine Verknüpfung mit futuremem fest, das FmLink der Datenbank als JSON zwischen {% raw %}{% call link_fm() %}{% endraw %} und {% raw %}{% endcall %}{% endraw %}: seine uuid und je futuremem-Jahr die Schlüssel seiner Zeilen der Tabelle lze2bpl, hier für 2026 einer und für 2027 zwei. Höchstens einmal pro Titel. Word und das PDF zeigen davon nichts; im JSON ist es fm_link des Titels. {{ uuid('b11c155d-41be-48b9-9f0f-724e9b333489') }}
+
+\### Verknüpfung eines Titels mit futuremem<br>{% raw %}{% call link_fm() %}{% endraw %}<br>{<br>  "uuid": "c4f44975-…",<br>  "pk_lze2bpl": {<br>    "26": ["E27A4E68-…"],<br>    "27": ["E27A4E68-…", "3082EC75-…"]<br>  }<br>}<br>{% raw %}{% endcall %}{% endraw %} {{ uuid('0a81969b-36cf-4cce-bab3-4652a37f39c4') }}
 
 ## Etiketten {{ uuid('e63a57c4-711b-4fe4-aafb-f6686b743fb2') }}
 

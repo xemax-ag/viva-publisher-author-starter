@@ -53,7 +53,7 @@ may edit.
    | `_3_1_html_tabellen.md` | a subchapter (no `#` heading, starts at `##`): how `subchapter()` and `document(state=…)` work, HTML tables, colspan/rowspan, turned cells, row `height`, `bgcolor`, a table's `overlay` |
    | `_3_2_bilder_in_tabellen.md` | a subchapter: `type='pictures'`, `type='layout'`, a cell picture with its `overlay` beside a cell with `indent`, `content()` |
    | `_4_formeln.md` | `formula()` inline, on its own line, `align`, LaTeX examples |
-   | `_5_didaktik.md` | `label()` + icons, `learning_objectives()` + `link_leo()` (in the table and at the end of a paragraph), `note()`, `frame()`, boxes `> [!AUFGABE]` etc., Selbstkontrolle |
+   | `_5_didaktische_elemente.md` | `label()` + icons, `learning_objectives()` + `link_leo()` (in the table and at the end of a heading or paragraph, with `year=`), `link_fm()`, `note()`, `frame()`, boxes `> [!AUFGABE]` etc., Selbstkontrolle |
 
    Each demo section shows its source again in a `{% raw %}` code block. That is only there to teach the commands.
    Do not copy those code blocks into real content.
@@ -126,7 +126,8 @@ numbered list starts at its first number), `[text](url)`, code fences and escape
 | literature reference «[1]», «(Meier 1999, S. 23)» | `{{ cite('meier1999', '23') }}` + `meier1999: …` line in the sources file + `bibliography()` in the manifest |
 | keyword for the index | `{{ index('Motor') }}Motor` directly before its word, inline only + `keyword_index()` in the manifest |
 | learning objectives | `{{ label('Lernziele', icon='learning_objective') }}`, blank line, `{% call learning_objectives() %}` with rows `\| LZ_0101 \| Sie erklären … \|` |
-| a learning objective's keys in futuremem (Word comment «link_leo: KEY; KEY») | `{{ link_leo('4DB5AA70-18E2-DC4F-9E3C-8C6650BD5BF9', …) }}` (each key a GUID 8-4-4-4-12): right after the number in the first cell, `\| LZ_0101 {{ link_leo('…') }} \| Sie erklären … \|`, or at the end of a heading or text paragraph (links that section or paragraph), after its text, before `anchor()` and `uuid()`. Not in a list item, box or other cell. The former `link_lo()` no longer exists. |
+| a learning objective's keys in futuremem (Word comment «link_leo: KEY; KEY») | `{{ link_leo('4DB5AA70-18E2-DC4F-9E3C-8C6650BD5BF9', …) }}` (each key a GUID 8-4-4-4-12): right after the number in the first cell, `\| LZ_0101 {{ link_leo('…') }} \| Sie erklären … \|`, or at the end of a heading or text paragraph (links that section or paragraph), after its text, before `anchor()` and `uuid()`. Not in a list item, box or other cell. `year=` limits the keys to futuremem years, two digits: `27`, `[26, 27]`, `'>=26'`, `'26-28'` (none: every year; comment «link_leo: KEY; year: >=26»). The former `link_lo()` no longer exists. |
+| a heading's link to futuremem (FmLink: by year its lze2bpl rows) | on the line right after the heading: `{% call link_fm() %}`, the FmLink's JSON `{"uuid": "…", "pk_lze2bpl": {"26": ["…", "…"], "27": ["…"]}}` (any layout; years futuremem has: 26, 27), `{% endcall %}`; once per heading. Nothing of it in Word or the PDF; in the JSON (db_json) the heading's `fm_link`. |
 | «Hinweis» box | `{{ label('Hinweis', icon='bell', offset_x='4mm', offset_y='50%') }}`, blank line, `{{ note() }}` directly above the paragraph/list, or `{% call note() %}` … `{% endcall %}` for several blocks |
 | «Hinweis» label above a normal paragraph (no box) | `{{ label('Hinweis', icon='bell', offset_x='4mm') }}`, blank line, the paragraph. No `offset_y`: it reaches into a `note()` box and is a problem without one. |
 | example / summary / link to a quiz | `label('Beispiel', icon='magnifying_glass')`, `label('Zusammenfassung', icon='summary')`, `label('Selbstkontrolle', icon='arrow_right', link='https://…')` + `{{ qr_code('https://…') }}` |
@@ -188,7 +189,8 @@ These are the mistakes the render step most often rejects. The full lists are in
   `bibliography()` or entry (`[?]`), an `index()` without `keyword_index()`, a `glossar()` commented out (its terms
   are not linked). With `state='production'` (the default) each is an error. `type` says what kind of content the
   document holds: `'subject_knowledge'` (default, Fachwissen), `'self_check'`, `'activation_task'`, `'task'`,
-  `'exercise'`, `'exam'`, `'assignment_template'` or `'author_assignment'`. The former `title()` no longer exists. A `subchapter()` stands
+  `'exercise'`, `'exam'`, `'assignment_template'` or `'author_assignment'`; `year=` the futuremem years it is valid
+  for, as `link_leo(year=)` writes them (not used yet). The former `title()` no longer exists. A `subchapter()` stands
   right after its `chapter()` or another `subchapter()`; commenting out the `chapter()` line leaves out its
   subchapters too (they are never appended to the chapter before it).
 
