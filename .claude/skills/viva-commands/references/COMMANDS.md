@@ -29,6 +29,7 @@ its check is a problem with its file and line; then nothing is converted.
 - **Once:** `document()` and `logo()` at most once per document.
 - **Enclosing:** `note()`, `frame()`, `table()` and `learning_objectives()` also as `{% call note() %}` …
   `{% endcall %}`, `list()` only so, each on a line of its own: the blocks between them are its content.
+  `link_fm()` only so, its body JSON (its arguments), right after a heading.
   `content()` only so, inside a table cell. Inside, only what the command names below (e.g. `formula()` lines in a
   note, `image()` and `content()` in a table's cells); another block command in `{% call %}` is a problem.
 - **uuid:** every command also takes `uuid=None`, by name only, e.g.
@@ -101,7 +102,7 @@ and list what they could not write as it is in `CONVERT.md` and `CONVERT.json`:
 
 | Command | Where | Arguments (positional first) | What it writes |
 | --- | --- | --- | --- |
-| [`document`](#document) | manifest | `title`, `state='production'`, `type='subject_knowledge'` | the document title, its state (`'development'`: a reference without target does not stop the build) and its type |
+| [`document`](#document) | manifest | `title`, `state='production'`, `type='subject_knowledge'`, `year=None` | the document title, its state (`'development'`: a reference without target does not stop the build), its type and its futuremem years |
 | [`logo`](#logo) | manifest | `name` | the logos of the colour bands and the page headers |
 | [`watermark`](#watermark) | manifest | `text`, `color='#C0C0C0'` | a text watermark on every page, e.g. «ENTWURF» |
 | [`cover`](#cover) | manifest | `src='cover.md'`, `image=None` | the title page |
@@ -127,7 +128,8 @@ and list what they could not write as it is in `CONVERT.md` and `CONVERT.json`:
 | [`formula`](#formula) | chapter, inline or own line | `tex`, `align='left'` | a Word equation |
 | [`table`](#table) | chapter | `*widths`, `type='default'`, `anchor=None`, `numbered=True`, `heading=None`, `note=None` | the column widths of the next table (`type='pictures'`: pictures side by side; `type='layout'`: text and pictures in columns) |
 | [`learning_objectives`](#learning_objectives) | chapter | `*widths='2.3cm', '13.7cm'` | the next table as the learning objectives |
-| [`link_leo`](#link_leo) | chapter, after the number of a learning objective, or at the end of a heading or a text paragraph | `*keys` | its keys in the database futuremem (link learning objective): a Word comment `link_leo: …` on the number, the heading or the paragraph |
+| [`link_leo`](#link_leo) | chapter, after the number of a learning objective, or at the end of a heading or a text paragraph | `*keys`, `year=None` | its keys in the database futuremem (link learning objective), valid for the years of `year`: a Word comment `link_leo: …` on the number, the heading or the paragraph |
+| [`link_fm`](#link_fm) | chapter, `{% call %}` only, on the line right after a heading | – (its body: the JSON of an FmLink, `uuid`, `pk_lze2bpl`) | the heading's link to futuremem (FmLink): by year its rows of lze2bpl; nothing in Word or the PDF |
 | [`qr_code`](#qr_code) | chapter | `text=None`, `size='2.5cm'`, `color='#007DB3'`, `alignment='left'` | a QR code (without text a warning sign) |
 | [`grid`](#grid) | chapter | `spacing='5mm'`, `n_width=32`, `n_height=47`, `thickness='0.15mm'`, `color='#A8C9CF'`, `alignment='left'` | squared paper: a grid of squares |
 | [`label`](#label) | chapter | `text`, `icon=None`, `link=None`, `offset_x=None`, `offset_y=None` | a label with an icon, e.g. «Lernziel», «Selbstkontrolle», «Hinweis» |
@@ -164,6 +166,9 @@ yet. `state`:
 | [`cite()`](#cite) | [`bibliography()`](#bibliography) in the manifest, or the key's entry in its sources file | `[?]` in its place (`built with [?]`) |
 | [`index()`](#index) | [`keyword_index()`](#keyword_index) in the manifest | no Stichwortverzeichnis (`built without Stichwortverzeichnis`) |
 | the terms of the Glossar | [`glossar()`](#glossar), commented out in the manifest | no Glossar, the terms not linked (`built without Glossar`) |
+
+`year` (default `None`: every year): the futuremem years the document is valid for, as [`link_leo(year=)`](#link_leo)
+writes them — `27`, `[26, 27]`, `'>=26'`, `'26-28'`; the converter does not use it yet.
 
 At most once. The Word imports write `state='production'`. It replaces the former `title(text)`: a call of `title()`
 is a problem.
@@ -978,10 +983,57 @@ Die Welle eines Motors überträgt ein Drehmoment. {{ link_leo('D004F129-989D-18
 
 The converter writes the comment over the whole heading or paragraph (not into the chapter overview of the colour
 band); the template import writes such a comment anywhere in a heading or a text paragraph — also on a few words of
-it — back as `link_leo()` at its end. A `link_leo:` comment elsewhere (a list item, a note, a table cell …) or without a
+it — back as `link_leo()` at its end.
+
+`year` (default `None`: the keys are valid for every year) names the futuremem years the keys are valid for, in two
+digits (`26` is 2026): a year `27`, a list of years `[26, 27]` (each once), a comparison `'>=26'`, `'>26'`, `'<=27'`,
+`'<27'` or a range `'26-28'` (both years included). A year futuremem does not have yet is valid: `'>=26'` takes in
+2028 as soon as futuremem has it.
+
+```markdown
+## Leistung bei Drehbewegungen {{ link_leo('4DB5AA70-18E2-DC4F-9E3C-8C6650BD5BF9', year='>=26') }}
+
+Die Welle eines Motors überträgt ein Drehmoment. {{ link_leo('D004F129-989D-18BA-92A8-68F10EB3D8FC', year=[26, 27]) }}
+```
+
+The comment names the years after the keys: `link_leo: <key>; <key>; year: >=26` (a list: `year: 26, 27`); the
+template import reads them back as `year=`, a comment whose year is none of these forms as an ordinary comment
+(reported, not written). Errors: a year of four digits (`2027`), a year as text (`'27'`), a range that ends before it
+starts, an empty list, a year twice in the list. A `link_leo:` comment elsewhere (a list item, a note, a table cell …) or without a
 key, and any other comment, the import leaves out, each with a note in `CONVERT.md`. Errors: no key, a key that is no
 GUID, a keyword argument `keys=`, a call anywhere else (inside the text of a paragraph, not at its end, in a list item,
 a box, a `note()` or `frame()`, another cell, a normal table, before the number or with text after it).
+
+### link_fm
+
+The link of a heading to futuremem, the FmLink of viva_common (`viva_common/models/futuremem.py`), as its JSON on the
+lines right after the heading:
+
+```markdown
+## Leistung bei Drehbewegungen {{ link_leo('4DB5AA70-18E2-DC4F-9E3C-8C6650BD5BF9') }} {{ uuid('0f8fad5b-d9cb-469f-a165-70867728950e') }}
+{% call link_fm() %}
+{
+  "uuid": "3d813cbb-47fb-42ba-91df-831e1593ac29",
+  "pk_lze2bpl": {
+    "26": ["4DB5AA70-18E2-DC4F-9E3C-8C6650BD5BF9"],
+    "27": ["4DB5AA70-18E2-DC4F-9E3C-8C6650BD5BF9", "1566CE6E-5F41-DDCD-81D2-44E2CBF1D575"]
+  }
+}
+{% endcall %}
+```
+
+The call takes no arguments: its body, a JSON object, is its arguments, the fields of FmLink. `pk_lze2bpl`: by
+futuremem year (`"26"` is 2026, one of the years futuremem has) the pk_fm of each linked row of the table lze2bpl in
+that year's fm_calc schema; at least one year, each with at least one key, each key once; a year without linked rows
+is left out. `uuid`: the FmLink's, the identifier of the call (a UUID of version 4, once in the document). Any layout
+of the JSON is read; the JSON conversion (`db_json`) writes it as above.
+
+`{% call link_fm() %}` stands on the line right after its heading, so at most once per heading. The converter writes
+nothing of it: neither Word nor the PDF show it, and the Word imports cannot read it back. In the JSON of `db_json` it
+is the heading's `fm_link`. Errors: `{{ link_fm() }}` (only as `{% call %}`), arguments in the call, a body that is no
+JSON or no JSON object, an unknown field, a uuid that is none, no year, a year futuremem does not have (`"28"`,
+`"2026"`), a year without keys, an empty key, a key twice in a year, the call anywhere else (after an empty line, a
+paragraph or a list item, in a `note()` or `frame()`).
 
 ### label
 
