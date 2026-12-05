@@ -1,6 +1,6 @@
 ---
 name: viva-commands
-description: Format, write, convert and check the Markdown content of a viva publisher document (template textbook_2026_V02 → Word → PDF) with the render-step commands of COMMANDS.md — {{ image() }}, {{ table() }}, {{ formula() }}, {{ ref() }}/{{ anchor() }}, {{ cite() }}, {{ footnote() }}, {{ index() }}, {{ label() }}, {{ note() }}, {{ frame() }}, {{ learning_objectives() }}/{{ link_leo() }}, {{ uuid() }} and the manifest _main_.md with {{ document() }} (title, state development/production, type subject_knowledge/exercises/exams/…) and {{ subchapter() }} (a chapter split into files). Use this skill whenever the user wants to create or edit a manifest, chapter, cover, impressum, management summary, glossar or quellen file (e.g. under 2_md_content/), turn plain Markdown, Word-exported or pasted text into this format, add pictures, tables, formulas, learning objectives, Hinweis/Beispiel/Aufgabe boxes or cross references, or find and fix render-step problems — even if they don't mention COMMANDS.md or "commands".
+description: Format, write, convert and check the Markdown content of a viva publisher document (template textbook_2026_V02 → Word → PDF) with the render-step commands of COMMANDS.md — {{ image() }}, {{ table() }}, {{ formula() }}, {{ ref() }}/{{ anchor() }}, {{ cite() }}, {{ footnote() }}, {{ index() }}, {{ label() }}, {{ note() }}, {{ frame() }}, {{ learning_objectives() }}/{{ link_leo() }}, {{ uuid() }} and the manifest _main_.md with {{ document() }} (title, state development/production, type subject_knowledge/exercises/exams/…, language de/fr/it/en) and {{ subchapter() }} (a chapter split into files). Use this skill whenever the user wants to create or edit a manifest, chapter, cover, impressum, management summary, glossar or quellen file (e.g. under 2_md_content/), turn plain Markdown, Word-exported or pasted text into this format, add pictures, tables, formulas, learning objectives, Hinweis/Beispiel/Aufgabe boxes or cross references, or find and fix render-step problems — even if they don't mention COMMANDS.md or "commands".
 ---
 
 # viva-commands: Markdown for the viva publisher converter
@@ -45,7 +45,7 @@ may edit.
 
    | Demo file | Shows |
    | --- | --- |
-   | `_main_.md` | manifest: document (title, state, type), watermark, cover with picture, imprint, management summary, TOC, chapters with opener pictures, a chapter with two subchapters, lists of figures/tables, glossar, bibliography, keyword index |
+   | `_main_.md` | manifest: document (title, state, type, language), watermark, cover with picture, imprint, management summary, TOC, chapters with opener pictures, a chapter with two subchapters, lists of figures/tables, glossar, bibliography, keyword index |
    | `cover.md`, `impressum.md`, `management_summary.md`, `glossar.md`, `quellen.md` | the formats of these files |
    | `_1_text_und_struktur.md` | headings + `anchor()`, bold/italic, `color()`, `<br>`, escapes, lists, `{% call list() %}`, `link()`, `ref()`, `footnote()`, `cite()`, `index()`, `uuid()`, comments, code blocks, `page_break()` |
    | `_2_bilder.md` | `image()` with every option (also `overlay`: arrows over a picture, reaching beside it), Markdown picture, placeholder `((…))`, `qr_code()`, `grid()` |
@@ -127,7 +127,7 @@ numbered list starts at its first number), `[text](url)`, code fences and escape
 | keyword for the index | `{{ index('Motor') }}Motor` directly before its word, inline only + `keyword_index()` in the manifest |
 | learning objectives | `{{ label('Lernziele', icon='learning_objective') }}`, blank line, `{% call learning_objectives() %}` with rows `\| LZ_0101 \| Sie erklären … \|` |
 | a learning objective's keys in futuremem (Word comment «link_leo: KEY; KEY») | `{{ link_leo('4DB5AA70-18E2-DC4F-9E3C-8C6650BD5BF9', …) }}` (each key a GUID 8-4-4-4-12): right after the number in the first cell, `\| LZ_0101 {{ link_leo('…') }} \| Sie erklären … \|`, or at the end of a heading or text paragraph (links that section or paragraph), after its text, before `anchor()` and `uuid()`. Not in a list item, box or other cell. `year=` limits the keys to futuremem years, two digits: `27`, `[26, 27]`, `'>=26'`, `'26-28'` (none: every year; comment «link_leo: KEY; year: >=26»). The former `link_lo()` no longer exists. |
-| a heading's link to futuremem (FmLink: by year its lze2bpl rows) | on the line right after the heading: `{% call link_fm() %}`, the FmLink's JSON `{"uuid": "…", "pk_lze2bpl": {"26": ["…", "…"], "27": ["…"]}}` (any layout; years futuremem has: 26, 27), `{% endcall %}`; once per heading. Nothing of it in Word or the PDF; in the JSON (db_json) the heading's `fm_link`. |
+| a heading's link to futuremem (FmLink: by years its lze2bpl rows) | on the line right after the heading: `{% call link_fm() %}`, the FmLink's JSON `{"uuid": "…", "pk_lze2bpl": {">=26": ["…", "…"], "27": ["…"]}}` (any layout; a key names years as `link_leo(year=)` does, as text: `"None"` every year, `"27"`, `"[26, 27]"`, `">=26"`, `"26-28"`; keys may overlap, a year's rows are those of every key taking it in), `{% endcall %}`; once per heading. Nothing of it in Word or the PDF; in the JSON (db_json) the heading's `fm_link`. |
 | «Hinweis» box | `{{ label('Hinweis', icon='bell', offset_x='4mm', offset_y='50%') }}`, blank line, `{{ note() }}` directly above the paragraph/list, or `{% call note() %}` … `{% endcall %}` for several blocks |
 | «Hinweis» label above a normal paragraph (no box) | `{{ label('Hinweis', icon='bell', offset_x='4mm') }}`, blank line, the paragraph. No `offset_y`: it reaches into a `note()` box and is a problem without one. |
 | example / summary / link to a quiz | `label('Beispiel', icon='magnifying_glass')`, `label('Zusammenfassung', icon='summary')`, `label('Selbstkontrolle', icon='arrow_right', link='https://…')` + `{{ qr_code('https://…') }}` |
@@ -182,8 +182,9 @@ These are the mistakes the render step most often rejects. The full lists are in
   literally, wrap it in `{% raw %}` … `{% endraw %}`, as the demo does.
 - **Manifest.** It holds only calls, one per line, plus `{# … #}` comments. `document()`, `logo()`, `watermark()`
   and `bibliography()` appear at most once. Each chapter file must appear in a `chapter()` call, otherwise it is not
-  part of the document; the checker warns about such orphans. `{{ document('Titel', state='development') }}` while
-  the document is being written: chapters, the Glossar, the bibliography and the Stichwortverzeichnis may be
+  part of the document; the checker warns about such orphans. `document()` needs `language=`, the language the
+  document is written in: `'de'`, `'fr'`, `'it'` or `'en'` (by name only; without it the render step stops).
+  `{{ document('Titel', state='development', language='de') }}` while the document is being written: chapters, the Glossar, the bibliography and the Stichwortverzeichnis may be
   commented out (`{# {{ chapter(…) }} #}`) to build only the chapter being edited, and a reference whose target is
   then missing is only a warning: a `ref()` without its anchor (the Word document shows `??`), a `cite()` without
   `bibliography()` or entry (`[?]`), an `index()` without `keyword_index()`, a `glossar()` commented out (its terms
@@ -200,6 +201,7 @@ Mirror `<skill>/assets/demo_starter/`: create a document folder (in an author pr
 `content/2_md_content/<name>/`) with `_main_.md`, `cover.md` (and `impressum.md` if the cover has a picture), one
 file per chapter (`_1_….md`, `_2_….md`; a large one split with `subchapter()`), an `images/` folder, and
 `glossar.md`/`quellen.md` if they are needed. Start from a copy of the demo's `_main_.md` and remove the entries you
-don't need; while the document is being written use `document(…, state='development')`. Don't copy whole demo chapters:
+don't need, and set its title and `language=`; while the document is being written use
+`document(…, state='development', language=…)`. Don't copy whole demo chapters:
 they carry the demo's uuids, and a copied uuid connects the new document to the wrong Word blocks. Then run the
 checker on the new folder.

@@ -102,7 +102,7 @@ and list what they could not write as it is in `CONVERT.md` and `CONVERT.json`:
 
 | Command | Where | Arguments (positional first) | What it writes |
 | --- | --- | --- | --- |
-| [`document`](#document) | manifest | `title`, `state='production'`, `type='subject_knowledge'`, `year=None` | the document title, its state (`'development'`: a reference without target does not stop the build), its type and its futuremem years |
+| [`document`](#document) | manifest | `title`, `state='production'`, `type='subject_knowledge'`, `language`, `year=None` | the document title, its state (`'development'`: a reference without target does not stop the build), its type, its language and its futuremem years |
 | [`logo`](#logo) | manifest | `name` | the logos of the colour bands and the page headers |
 | [`watermark`](#watermark) | manifest | `text`, `color='#C0C0C0'` | a text watermark on every page, e.g. «ENTWURF» |
 | [`cover`](#cover) | manifest | `src='cover.md'`, `image=None` | the title page |
@@ -129,7 +129,7 @@ and list what they could not write as it is in `CONVERT.md` and `CONVERT.json`:
 | [`table`](#table) | chapter | `*widths`, `type='default'`, `anchor=None`, `numbered=True`, `heading=None`, `note=None` | the column widths of the next table (`type='pictures'`: pictures side by side; `type='layout'`: text and pictures in columns) |
 | [`learning_objectives`](#learning_objectives) | chapter | `*widths='2.3cm', '13.7cm'` | the next table as the learning objectives |
 | [`link_leo`](#link_leo) | chapter, after the number of a learning objective, or at the end of a heading or a text paragraph | `*keys`, `year=None` | its keys in the database futuremem (link learning objective), valid for the years of `year`: a Word comment `link_leo: …` on the number, the heading or the paragraph |
-| [`link_fm`](#link_fm) | chapter, `{% call %}` only, on the line right after a heading | – (its body: the JSON of an FmLink, `uuid`, `pk_lze2bpl`) | the heading's link to futuremem (FmLink): by year its rows of lze2bpl; nothing in Word or the PDF |
+| [`link_fm`](#link_fm) | chapter, `{% call %}` only, on the line right after a heading | – (its body: the JSON of an FmLink, `uuid`, `pk_lze2bpl`) | the heading's link to futuremem (FmLink): by years (`"27"`, `"[26, 27]"`, `">=26"`, `"26-28"`, `"None"`) its rows of lze2bpl; nothing in Word or the PDF |
 | [`qr_code`](#qr_code) | chapter | `text=None`, `size='2.5cm'`, `color='#007DB3'`, `alignment='left'` | a QR code (without text a warning sign) |
 | [`grid`](#grid) | chapter | `spacing='5mm'`, `n_width=32`, `n_height=47`, `thickness='0.15mm'`, `color='#A8C9CF'`, `alignment='left'` | squared paper: a grid of squares |
 | [`label`](#label) | chapter | `text`, `icon=None`, `link=None`, `offset_x=None`, `offset_y=None` | a label with an icon, e.g. «Lernziel», «Selbstkontrolle», «Hinweis» |
@@ -143,9 +143,10 @@ and list what they could not write as it is in `CONVERT.md` and `CONVERT.json`:
 
 ### document
 
-`{{ document('Antriebstechnik') }}`, `{{ document('Antriebstechnik', state='development', type='exercise') }}` — the
-document title (header field TITLE), also the title of the cover if the cover does not set one, the document's state
-and its type. `title` must not be empty. `type`, what kind of content the document holds, a content type of the
+`{{ document('Antriebstechnik', language='de') }}`,
+`{{ document('Antriebstechnik', state='development', type='exercise', language='fr') }}` — the document title (header
+field TITLE), also the title of the cover if the cover does not set one, the document's state, its type and its
+language. `title` must not be empty. `type`, what kind of content the document holds, a content type of the
 Literaturdatenbank: `'subject_knowledge'` (default, Fachwissen: a textbook), `'self_check'` (Selbstkontrolle),
 `'activation_task'` (Aktivierungsaufgabe), `'task'` (Aufgabe), `'exercise'` (Übung), `'exam'` (Prüfung),
 `'assignment_template'` (Auftragsvorlage) or `'author_assignment'` (Autorenauftrag); the converter does not use it
@@ -167,11 +168,16 @@ yet. `state`:
 | [`index()`](#index) | [`keyword_index()`](#keyword_index) in the manifest | no Stichwortverzeichnis (`built without Stichwortverzeichnis`) |
 | the terms of the Glossar | [`glossar()`](#glossar), commented out in the manifest | no Glossar, the terms not linked (`built without Glossar`) |
 
+`language` (required, by name only): the language the document is written in, viva_common's `Language`: `'de'`,
+`'fr'`, `'it'` or `'en'`. A `document()` without it, or with another value, is a problem. The conversion writes it
+into the Word document's core property language (`dc:language`).
+
 `year` (default `None`: every year): the futuremem years the document is valid for, as [`link_leo(year=)`](#link_leo)
 writes them — `27`, `[26, 27]`, `'>=26'`, `'26-28'`; the converter does not use it yet.
 
-At most once. The Word imports write `state='production'`. It replaces the former `title(text)`: a call of `title()`
-is a problem.
+At most once. The Word imports write `state='production'` and a language: the template import the Word document's
+core property language (its language part, `'de-CH'` → `'de'`; `'de'` if it has none or another one), the InDesign
+import `'de'`. It replaces the former `title(text)`: a call of `title()` is a problem.
 
 ### logo
 
@@ -1015,25 +1021,39 @@ lines right after the heading:
 {
   "uuid": "3d813cbb-47fb-42ba-91df-831e1593ac29",
   "pk_lze2bpl": {
-    "26": ["4DB5AA70-18E2-DC4F-9E3C-8C6650BD5BF9"],
-    "27": ["4DB5AA70-18E2-DC4F-9E3C-8C6650BD5BF9", "1566CE6E-5F41-DDCD-81D2-44E2CBF1D575"]
+    ">=26": ["4DB5AA70-18E2-DC4F-9E3C-8C6650BD5BF9"],
+    "27": ["1566CE6E-5F41-DDCD-81D2-44E2CBF1D575"]
   }
 }
 {% endcall %}
 ```
 
 The call takes no arguments: its body, a JSON object, is its arguments, the fields of FmLink. `pk_lze2bpl`: by
-futuremem year (`"26"` is 2026, one of the years futuremem has) the pk_fm of each linked row of the table lze2bpl in
-that year's fm_calc schema; at least one year, each with at least one key, each key once; a year without linked rows
-is left out. `uuid`: the FmLink's, the identifier of the call (a UUID of version 4, once in the document). Any layout
-of the JSON is read; the JSON conversion (`db_json`) writes it as above.
+futuremem years the pk_fm of each linked row of the table lze2bpl in those years' fm_calc schemas. A key names the
+years as `year=` of [link_leo](#link_leo) does, in two digits (`26` is 2026) and as JSON text (FmYears of
+viva_common):
+
+| key | years |
+|---|---|
+| `"None"` | every year |
+| `"27"` | that year |
+| `"[26, 27]"` | those years, at least one, each once (`"[26,27]"` is read too) |
+| `">=26"`, `">26"`, `"<=27"`, `"<27"` | a comparison |
+| `"26-28"` | a range, both years included |
+
+A year futuremem does not have yet is valid (`">=26"` takes in 2028 as soon as futuremem has it). Keys may overlap: a
+year's rows are those of every key that takes it in, in the order of the keys, each once (`FmLink.get(year)`; above:
+2026 the first key, 2027 both). At least one key, no two naming the same years (`"[26,27]"` and `"[26, 27]"`), each
+with at least one row, each row once. `uuid`: the FmLink's, the identifier of the call (a UUID of version 4, once in
+the document). Any layout of the JSON is read; the JSON conversion (`db_json`) writes it as above (a list as
+`"[26, 27]"`).
 
 `{% call link_fm() %}` stands on the line right after its heading, so at most once per heading. The converter writes
 nothing of it: neither Word nor the PDF show it, and the Word imports cannot read it back. In the JSON of `db_json` it
 is the heading's `fm_link`. Errors: `{{ link_fm() }}` (only as `{% call %}`), arguments in the call, a body that is no
-JSON or no JSON object, an unknown field, a uuid that is none, no year, a year futuremem does not have (`"28"`,
-`"2026"`), a year without keys, an empty key, a key twice in a year, the call anywhere else (after an empty line, a
-paragraph or a list item, in a `note()` or `frame()`).
+JSON or no JSON object, an unknown field, a uuid that is none, no key, a key that names no years (`"2026"`, `"[]"`,
+`"=>26"`, `"28-26"`, `"[26, 26]"`), two keys naming the same years, a key without rows, an empty row, a row twice in a
+key, the call anywhere else (after an empty line, a paragraph or a list item, in a `note()` or `frame()`).
 
 ### label
 

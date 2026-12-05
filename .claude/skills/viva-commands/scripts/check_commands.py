@@ -16,6 +16,7 @@ open items. Output `file:line: level: message`; exit code 1 if any error.
 from __future__ import annotations
 
 import ast
+import json
 import re
 import sys
 import warnings
@@ -36,6 +37,7 @@ class Spec:
     where: str = 'chapter'            # 'manifest' | 'both' | 'chapter'
     forms: str = 'expr'               # 'expr' ({{ }}) | 'call' ({% call %}) | 'both'
     own_line: bool = False
+    json_body: bool = False           # link_fm(): no arguments, its body (JSON) is them
 
 
 IMAGE_PARAMS = ('src', 'width', 'height', 'scale', 'align', 'border', 'crop', 'wrap', 'title', 'numbered',
@@ -44,7 +46,7 @@ IMAGE_PARAMS = ('src', 'width', 'height', 'scale', 'align', 'border', 'crop', 'w
 OVERLAY_ARGS = ('overlay_width', 'overlay_height', 'overlay_x', 'overlay_y')
 
 SPECS: dict[str, Spec] = {
-    'document': Spec(('title', 'state', 'type'), ('title',), where='manifest'),
+    'document': Spec(('title', 'state', 'type'), ('title', 'language'), kwonly=('language', 'year'), where='manifest'),
     'logo': Spec(('name',), ('name',), where='manifest'),
     'watermark': Spec(('text', 'color'), ('text',), where='manifest'),
     'cover': Spec(('src', 'image'), where='manifest'),
@@ -71,7 +73,8 @@ SPECS: dict[str, Spec] = {
     'table': Spec(varargs='widths', kwonly=('type', 'anchor', 'numbered', 'heading', 'note', 'overlay',
                                             'overlay_width', 'overlay_height'), forms='both', own_line=True),
     'learning_objectives': Spec(varargs='widths', forms='both', own_line=True),
-    'link_leo': Spec(varargs='keys'),
+    'link_leo': Spec(varargs='keys', kwonly=('year',)),
+    'link_fm': Spec(forms='call', own_line=True, json_body=True),
     'qr_code': Spec(('text', 'size', 'color', 'alignment'), own_line=True),
     'grid': Spec(('spacing', 'n_width', 'n_height', 'thickness', 'color', 'alignment'), own_line=True),
     'label': Spec(('text', 'icon', 'link', 'offset_x', 'offset_y'), ('text',), own_line=True),
@@ -86,6 +89,7 @@ RENAMED = {'title': "document('…')", 'link_lo': "link_leo('…')"}   # a forme
 STATES = ('development', 'production')   # document(state=…)
 TYPES = ('subject_knowledge', 'self_check', 'activation_task', 'task', 'exercise', 'exam',
          'assignment_template', 'author_assignment')   # document(type=…)
+LANGUAGES = ('de', 'fr', 'it', 'en')   # document(language=…): viva_common's Language
 CHAPTER_CALL = re.compile(r'(?<!\w)chapter\s*\(')   # a chapter( call, not subchapter(
 GLOSSAR_CALL = re.compile(r'(?<!\w)glossar\s*\(')
 JINJA_COMMENT = re.compile(r'\{#.*?#\}', re.S)
@@ -95,6 +99,15 @@ ICONS = {'learning_objective', 'bell', 'magnifying_glass', 'arrow_right', 'summa
 KNOWN_CALLOUTS = {'HINWEIS', 'NOTE', 'TIP', 'IMPORTANT', 'WARNING', 'CAUTION', 'MERKSATZ', 'LERNZIEL', 'AUFGABE',
                   'LOESUNG', 'LÖSUNG', 'SOLUTION', 'SELBSTKONTROLLE', 'KOMMENTAR', 'COMMENT'}
 TEXT_WIDTH_CM = 16.0
+# year= of link_leo() and document() (md_to_docx/years.py): a year, a list of years, a comparison or a range; the
+# same forms as JSON text name the years of a key of link_fm()'s pk_lze2bpl (viva_common's FmYears), and "None"
+YEAR_COMPARISON_RE = re.compile(r'(>=|<=|>|<)[1-9][0-9]')
+YEAR_RANGE_RE = re.compile(r'([1-9][0-9])-([1-9][0-9])')
+YEAR_FORMS = ("a year of two digits (27), a list of such years ([26, 27]), a comparison ('>=26', '>26', '<=27', "
+              "'<27') or a range ('26-28')")
+FM_YEARS_LIST_RE = re.compile(r'\[([1-9][0-9](?:, ?[1-9][0-9])*)\]')
+FM_YEARS_FORMS = ('"None" (every year), a year of two digits ("27"), a list of such years ("[26, 27]"), a comparison '
+                  '(">=26", ">26", "<=27", "<27") or a range ("26-28")')
 
 UUID4_RE = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$', re.I)
 GUID_RE = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$', re.I)
@@ -204,6 +217,8 @@ _CONSTS = {'true': True, 'false': False, 'none': None, 'True': True, 'False': Fa
 def literal(node: ast.AST):
     if isinstance(node, ast.Constant):
         return node.value
+    if isinstance(node, ast.List):   # year=[26, 27]
+        return [literal(item) for item in node.elts]
     if isinstance(node, ast.Name) and node.id in _CONSTS:
         return _CONSTS[node.id]
     if (isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.USub, ast.UAdd))
@@ -236,8 +251,73 @@ def parse_call(expr: str):
                 raise ValueError
             kws.append((k.arg, literal(k.value)))
     except ValueError:
-        return f'arguments of `{node.func.id}()` must be literals (\'text\', "text", numbers, True/False/None)'
+        return (f'arguments of `{node.func.id}()` must be literals (\'text\', "text", numbers, True/False/None, '
+                'a list of them)')
     return node.func.id, pos, kws
+
+
+def year_problem(years) -> str | None:
+    """What is wrong with year= of link_leo() or document() (md_to_docx/years.py: check_years); None: nothing."""
+    if years is None or isinstance(years, str) and YEAR_COMPARISON_RE.fullmatch(years):
+        return None
+    if isinstance(years, str):
+        if m := YEAR_RANGE_RE.fullmatch(years):
+            return f"'{years}': the range ends before it starts" if int(m[1]) > int(m[2]) else None
+        return f"'{years}' is no year: {YEAR_FORMS}"
+    if isinstance(years, list) and not years:
+        return 'an empty list of years: at least one'
+    for year in years if isinstance(years, list) else [years]:
+        if isinstance(year, bool) or not isinstance(year, int) or not 10 <= year <= 99:
+            return f'{year!r} is no year: {YEAR_FORMS}'
+    if isinstance(years, list) and len(set(years)) != len(years):
+        return f'{years}: a year twice'
+    return None
+
+
+def fm_years_key(key: str) -> tuple[object, str | None]:
+    """The years a key of link_fm()'s pk_lze2bpl names (viva_common's FmYears, as its JSON text) and what is wrong
+    with it (None: nothing)."""
+    if key == 'None':
+        return None, None
+    if re.fullmatch(r'[1-9][0-9]', key):
+        return int(key), None
+    if m := FM_YEARS_LIST_RE.fullmatch(key):
+        years = tuple(int(year) for year in m[1].split(','))
+        return years, f"'{key}': a year twice" if len(set(years)) != len(years) else None
+    if YEAR_COMPARISON_RE.fullmatch(key):
+        return key, None
+    if m := YEAR_RANGE_RE.fullmatch(key):
+        return key, f"'{key}': the range ends before it starts" if int(m[1]) > int(m[2]) else None
+    return key, f"'{key}' is no year: {FM_YEARS_FORMS}"
+
+
+def fm_years_problem(years) -> str | None:
+    """What is wrong with pk_lze2bpl of link_fm()'s FmLink (md_to_docx/commands/link_fm.py: Args); None: nothing."""
+    if not isinstance(years, dict):
+        return 'by years the keys, a JSON object ({">=26": ["…"]})'
+    if not years:
+        return 'at least one year'
+    seen: dict[object, str] = {}
+    for year in years:
+        named, problem = fm_years_key(year)
+        if problem:
+            return problem
+        if named in seen:
+            return f"'{year}': the same years as '{seen[named]}'"
+        seen[named] = year
+    for year, keys in years.items():
+        if not isinstance(keys, list):
+            return f'{year}: its keys are a list (["…"])'
+        if not keys:
+            return f'{year}: at least one key'
+        for key in keys:
+            if not isinstance(key, str):
+                return f'{year}: {key!r} is no key'
+            if not key.strip():
+                return f'{year}: an empty key'
+            if keys.count(key) > 1:
+                return f"{year}: '{key}' twice"
+    return None
 
 
 # --------------------------------------------------------------------------- per-file model
@@ -257,6 +337,7 @@ class Call:
     in_code_span: bool
     close_line: int | None = None    # line of its {% endcall %}
     close_alone: bool = True
+    close_start: int | None = None   # offset of its {% endcall %}: its body ends there
 
 
 class Doc:
@@ -336,7 +417,7 @@ class Doc:
                     else:
                         c = stack.pop()
                         self.endcalls.append((ln, alone, c.name))
-                        c.close_line, c.close_alone = ln, alone
+                        c.close_line, c.close_alone, c.close_start = ln, alone, s
                     continue
                 if body in ('raw', 'endraw'):
                     report.error(path, ln + 1, f'`{{% {body} %}}` without its partner')
@@ -380,6 +461,8 @@ class Doc:
 
     def _bind(self, name: str, spec: Spec, pos: list, kws: list, ln: int) -> dict:
         args: dict = {}
+        if spec.json_body:   # its body is its arguments: any given here c_link_fm reports
+            return {'given': [*pos, *(k for k, _ in kws)]} if pos or kws else {}
         if spec.varargs:
             args[spec.varargs] = list(pos)
             allowed = set(spec.kwonly) | {'uuid'}
@@ -388,7 +471,7 @@ class Doc:
                 self.report.error(self.path, ln + 1, f'`{name}()` takes at most {len(spec.params)} positional '
                                                      f'argument(s) ({", ".join(spec.params) or "none"})')
             args.update(zip(spec.params, pos))
-            allowed = set(spec.params) | {'uuid'}
+            allowed = set(spec.params) | set(spec.kwonly) | {'uuid'}
         for k, v in kws:
             if k not in allowed:
                 self.report.error(self.path, ln + 1, f'`{name}()` has no argument `{k}=`'
@@ -969,6 +1052,10 @@ class Checker:
         in_cell = doc.in_cell(c.line)
         if spec.own_line and not c.alone and not (c.name == 'image' and in_cell):
             self.r.error(doc.path, c.line + 1, f'`{c.name}()` stands on a line of its own')
+        if 'link_fm' in c.parents:
+            self.r.error(doc.path, c.line + 1, f'`{c.name}()` inside `{{% call link_fm() %}}`: its body is only the '
+                                               'JSON of an FmLink')
+            return
         if c.name != 'uuid' and c.name != 'content':
             self.register_uuid(doc, c, c.args.get('uuid'))
         if c.parents and c.parents[-1] in ('note', 'frame') and (
@@ -978,10 +1065,16 @@ class Checker:
         getattr(self, 'c_' + c.name, lambda *_: None)(doc, c)
 
     # ---- manifest commands
+    def year_arg(self, doc, c):
+        problem = year_problem(c.args.get('year'))
+        self.need(problem is None, doc, c, f'`year`: {problem}')
+
     def c_document(self, doc, c):
         self.text_arg(doc, c, 'title')
         self.choice_arg(doc, c, 'state', STATES)
         self.choice_arg(doc, c, 'type', TYPES)
+        self.choice_arg(doc, c, 'language', LANGUAGES)
+        self.year_arg(doc, c)
         if c.args.get('state') in STATES:
             self.state = c.args['state']
 
@@ -1188,6 +1281,7 @@ class Checker:
         self.need(keys, doc, c, 'at least one key')
         for k in keys:
             self.need(isinstance(k, str) and GUID_RE.match(k), doc, c, f'key {k!r} is no GUID 8-4-4-4-12')
+        self.year_arg(doc, c)
         table = self.table_ctx.get(c.line)
         if table is None or table.name != 'learning_objectives':
             self.need(table is None and self.link_leo_at_end(doc, c), doc, c,
@@ -1219,6 +1313,35 @@ class Checker:
             return False
         nxt = c.line + 1
         return bool(HEADING_RE.match(raw)) or doc.is_blank(nxt) or bool(self.BLOCK_START_RE.match(doc.lines[nxt]))
+
+    def c_link_fm(self, doc, c):
+        """`{% call link_fm() %}` … `{% endcall %}` on the line right after a heading, not in a `note()`, `frame()`
+        or HTML table (md_render/checks.py: link_fm_placement), its body the JSON of an FmLink, read as the render
+        step reads it (md_render/commands/__init__.py, md_to_docx/commands/link_fm.py)."""
+        if c.form != 'call':   # check_call: only as {% call %}
+            return
+        if not self.need(not c.args, doc, c, 'its arguments are its body, the JSON of an FmLink'):
+            return
+        prev = c.line - 1
+        self.need(prev >= 0 and prev not in doc.fence_lines and HEADING_RE.match(doc.lines[prev]) and not c.parents
+                  and c.line not in doc.html_lines and c.line not in self.governed(doc), doc, c,
+                  'only on the line right after a heading')
+        if c.close_start is None:   # Doc reports the missing {% endcall %}
+            return
+        try:
+            link = json.loads(doc.masked[c.end:c.close_start])
+        except json.JSONDecodeError as e:
+            self.r.error(doc.path, c.end_line + e.lineno, f'`link_fm()`: its body is no JSON: {e.msg}')
+            return
+        if not self.need(isinstance(link, dict), doc, c, 'its body is no JSON object (an FmLink)'):
+            return
+        for k in link:
+            self.need(k in ('uuid', 'pk_lze2bpl'), doc, c, f'unknown field `{k}` (an FmLink has `uuid` and '
+                                                            '`pk_lze2bpl`)')
+        self.register_uuid(doc, c, link.get('uuid'))
+        if self.need('pk_lze2bpl' in link, doc, c, 'needs `pk_lze2bpl`'):
+            problem = fm_years_problem(link['pk_lze2bpl'])
+            self.need(problem is None, doc, c, f'`pk_lze2bpl`: {problem}')
 
     def governed(self, doc) -> set[int]:
         """The lines of the paragraphs `note()` and `frame()` take: below their line form up to an empty line, and

@@ -7,8 +7,13 @@ Each case puts one snippet into a temporary copy of the demo document (as an ext
 or another file) and records whether md_render fails and what level the checker gives it. A line starting with
 `!!` is a mismatch: the checker should say `error` exactly when the render step fails. Run it after the converter
 changed. The converter checkout: $VIVA_CONVERTER, default ~/viva-publisher-converter (run with `uv run --project`).
+
+The copy's manifest is first brought into the form the cases name (build): its calls without uuid=, the document in
+state='production'; the pictures the snippets name, images/bauteil.png and images/bauteil.svg, are copies of the
+demo's first ones. The checker's findings on the demo itself (the case ok_baseline) are left out of every case.
 """
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -23,6 +28,8 @@ CONVERTER = Path(os.environ.get('VIVA_CONVERTER', Path.home() / 'viva-publisher-
 U = lambda: str(uuid.uuid4())  # noqa: E731
 DUP = 'c554c85c-8452-4021-84a0-0100423e7444'   # used in the demo's chapter 1
 LO = "{% call learning_objectives() %}\n| LZ_1 | Sie können es. |\n{% endcall %}"
+KEY = '51620B64-F785-4D0C-B5B3-EEFF051576CA'   # a key of futuremem (link_leo(), link_fm())
+FM = lambda body: "## Abschnitt\n{% call link_fm() %}\n" + body + "\n{% endcall %}"  # noqa: E731
 
 CASES = {
     # name: snippet for the extra chapter (or (target, function) for other files)
@@ -143,6 +150,34 @@ CASES = {
     'link_leo_bad_key': "{% call learning_objectives() %}\n| LZ_1 {{ link_leo('abc') }} | Text |\n{% endcall %}",
     'ok_link_leo_heading': "## Abschnitt {{ link_leo('51620B64-F785-4D0C-B5B3-EEFF051576CA') }} {{ anchor('abs_leo') }}",
     'ok_link_leo_paragraph': "Ein Absatz. {{ link_leo('51620B64-F785-4D0C-B5B3-EEFF051576CA') }}",
+    'ok_link_leo_year_list': f"Ein Absatz. {{{{ link_leo('{KEY}', year=[26, 27]) }}}}",
+    'ok_link_leo_year_range': f"Ein Absatz. {{{{ link_leo('{KEY}', year='26-28') }}}}",
+    'link_leo_year_bad': f"Ein Absatz. {{{{ link_leo('{KEY}', year='=>26') }}}}",
+    'link_leo_year_twice': f"Ein Absatz. {{{{ link_leo('{KEY}', year=[26, 26]) }}}}",
+    'link_leo_year_four_digits': f"Ein Absatz. {{{{ link_leo('{KEY}', year=2026) }}}}",
+    'ok_link_fm': FM(f'{{"uuid": "{U()}", "pk_lze2bpl": {{"26": ["{KEY}"], "27": ["{KEY}"]}}}}'),
+    'ok_link_fm_without_uuid': FM(f'{{\n  "pk_lze2bpl": {{\n    "27": ["{KEY}"]\n  }}\n}}'),
+    'link_fm_after_blank': FM(f'{{"pk_lze2bpl": {{"26": ["{KEY}"]}}}}').replace('\n', '\n\n', 1),
+    'link_fm_after_paragraph': FM(f'{{"pk_lze2bpl": {{"26": ["{KEY}"]}}}}').replace('## Abschnitt', 'Ein Absatz.'),
+    'link_fm_expr': "## Abschnitt\n{{ link_fm() }}",
+    'link_fm_args': f"## Abschnitt\n{{% call link_fm(uuid='{U()}') %}}\n{{}}\n{{% endcall %}}",
+    'link_fm_not_json': FM(f'{{"pk_lze2bpl": {{"26": ["{KEY}"]}},}}'),
+    'link_fm_no_object': FM(f'["{KEY}"]'),
+    'link_fm_unknown_field': FM(f'{{"pk_lze2bpl": {{"26": ["{KEY}"]}}, "years": 2}}'),
+    'link_fm_uuid_v1': FM(f'{{"uuid": "6ba7b810-9dad-11d1-80b4-00c04fd430c8", "pk_lze2bpl": {{"26": ["{KEY}"]}}}}'),
+    'link_fm_no_years': FM('{"pk_lze2bpl": {}}'),
+    'ok_link_fm_year_28': FM(f'{{"pk_lze2bpl": {{"28": ["{KEY}"]}}}}'),   # a year futuremem does not have yet
+    'ok_link_fm_years_forms': FM(f'{{"pk_lze2bpl": {{"None": ["{KEY}"], "[26, 27]": ["{KEY}"], "[26,28]": ["{KEY}"], '
+                                 f'">=26": ["{KEY}"], "<27": ["{KEY}"], "26-28": ["{KEY}"]}}}}'),
+    'link_fm_year_2026': FM(f'{{"pk_lze2bpl": {{"2026": ["{KEY}"]}}}}'),
+    'link_fm_years_space': FM(f'{{"pk_lze2bpl": {{"[ 26]": ["{KEY}"]}}}}'),
+    'link_fm_years_reversed_op': FM(f'{{"pk_lze2bpl": {{"=>26": ["{KEY}"]}}}}'),
+    'link_fm_range_backwards': FM(f'{{"pk_lze2bpl": {{"28-26": ["{KEY}"]}}}}'),
+    'link_fm_list_year_twice': FM(f'{{"pk_lze2bpl": {{"[26, 26]": ["{KEY}"]}}}}'),
+    'link_fm_same_years': FM(f'{{"pk_lze2bpl": {{"[26,27]": ["{KEY}"], "[26, 27]": ["{KEY}"]}}}}'),
+    'link_fm_no_keys': FM('{"pk_lze2bpl": {"26": []}}'),
+    'link_fm_key_twice': FM(f'{{"pk_lze2bpl": {{"26": ["{KEY}", "{KEY}"]}}}}'),
+    'link_fm_command_in_body': FM(f"{{{{ uuid('{U()}') }}}}"),
     # on line 7, where a table row of an earlier demo chapter is: that table must not claim the line of this file
     'ok_link_leo_paragraph_line_of_a_table': "Ein Absatz.\n\nNoch einer.\n\nEin Absatz. {{ link_leo('51620B64-F785-4D0C-B5B3-EEFF051576CA') }}",
     'link_leo_list_item': "- Punkt {{ link_leo('51620B64-F785-4D0C-B5B3-EEFF051576CA') }}",
@@ -170,11 +205,19 @@ CASES = {
     # other files: (file, mode, text) — mode 'append' or 'replace:<old>'; a list of them: each in turn
     'man_chapter_only_cmd': ('_main_.md', 'append', "{{ note() }}"),
     'man_text_line': ('_main_.md', 'append', "Ein Satz."),
-    'man_document_twice': ('_main_.md', 'append', "{{ document('Nochmal') }}"),
+    'man_document_twice': ('_main_.md', 'append', "{{ document('Nochmal', language='de') }}"),
     'man_title_removed': ('_main_.md', 'append', "{{ title('Alt') }}"),
     'man_document_bad_state': ('_main_.md', 'replace:state=\'production\'', "state='entwurf'"),
     'man_document_bad_type': ('_main_.md', "replace:type='subject_knowledge'", "type='theory'"),
     'man_document_type_positional': ('_main_.md', "replace:state='production', type='subject_knowledge'", "'production', 'exam'"),
+    'man_document_no_language': ('_main_.md', "replace:, language='de'", ""),
+    'man_document_bad_language': ('_main_.md', "replace:language='de'", "language='ch'"),
+    'man_document_language_positional': ('_main_.md', "replace:state='production', type='subject_knowledge', language='de'",
+                                         "'production', 'subject_knowledge', 'de'"),
+    'ok_man_document_language_fr': ('_main_.md', "replace:language='de'", "language='fr'"),
+    'ok_man_document_year': ('_main_.md', "replace:type='subject_knowledge'", "type='subject_knowledge', year='>=26'"),
+    'man_document_year_bad': ('_main_.md', "replace:type='subject_knowledge'",
+                              "type='subject_knowledge', year=[26, 26]"),
     'ref_missing_production': ('_1_text_und_struktur.md', 'append', "\nSiehe {{ ref('weg') }}."),
     'ref_missing_development': [('_main_.md', "replace:state='production'", "state='development'"),
                                 ('_1_text_und_struktur.md', 'append', "\nSiehe {{ ref('weg') }}.")],
@@ -182,9 +225,9 @@ CASES = {
     'sub_not_after_chapter': ('_main_.md', "replace:{{ subchapter('_3_2_bilder_in_tabellen.md') }}", "{{ page_break() }}\n{{ subchapter('_3_2_bilder_in_tabellen.md') }}"),
     'sub_twice': ('_main_.md', "replace:{{ subchapter('_3_2_bilder_in_tabellen.md') }}", "{{ subchapter('_3_2_bilder_in_tabellen.md') }}\n{{ subchapter('_3_1_html_tabellen.md') }}"),
     'sub_commented_out': ('_main_.md', "replace:{{ subchapter('_3_2_bilder_in_tabellen.md') }}", "{# {{ subchapter('_3_2_bilder_in_tabellen.md') }} #}"),
-    'sub_chapter_commented_production': ('_main_.md', "replace:{{ chapter('_3_0_tabellen.md', image='images/kapitel_3.svg') }}", "{# {{ chapter('_3_0_tabellen.md', image='images/kapitel_3.svg') }} #}"),
+    'sub_chapter_commented_production': ('_main_.md', "replace:{{ chapter('_3_0_tabellen.md', image='images/3_tabellen/chapter_image.png') }}", "{# {{ chapter('_3_0_tabellen.md', image='images/3_tabellen/chapter_image.png') }} #}"),
     'sub_chapter_commented_development': [('_main_.md', "replace:state='production'", "state='development'"),
-                                          ('_main_.md', "replace:{{ chapter('_3_0_tabellen.md', image='images/kapitel_3.svg') }}", "{# {{ chapter('_3_0_tabellen.md', image='images/kapitel_3.svg') }} #}")],
+                                          ('_main_.md', "replace:{{ chapter('_3_0_tabellen.md', image='images/3_tabellen/chapter_image.png') }}", "{# {{ chapter('_3_0_tabellen.md', image='images/3_tabellen/chapter_image.png') }} #}")],
     'man_bibliography_commented_production': ('_main_.md', "replace:{{ bibliography('quellen.md') }}", "{# {{ bibliography('quellen.md') }} #}"),
     'man_bibliography_commented_development': [('_main_.md', "replace:state='production'", "state='development'"),
                                         ('_main_.md', "replace:{{ bibliography('quellen.md') }}", "{# {{ bibliography('quellen.md') }} #}")],
@@ -198,7 +241,7 @@ CASES = {
     'man_page_break_text': ('_main_.md', 'append', "{{ page_break() }} x"),
     'man_call_form': ('_main_.md', 'append', "{% call note() %}\n{% endcall %}"),
     'man_missing_chapter': ('_main_.md', 'append', "{{ chapter('fehlt.md') }}"),
-    'man_imprint_top_range': ('_main_.md', 'replace:top=\'190mm\'', "top='300mm'"),
+    'man_imprint_top_range': ('_main_.md', 'replace:{{ imprint() }}', "{{ imprint(top='300mm') }}"),
     'man_logo_bad': ('_main_.md', 'append', "{{ logo('a b') }}"),
     'man_watermark_color': ('_main_.md', 'replace:{{ watermark(\'MUSTER\') }}', "{{ watermark('MUSTER', color='grau') }}"),
     'cover_image_with_imprint': ('cover.md', 'append', "\n#### Impressum\nTitel: X"),
@@ -209,14 +252,23 @@ CASES = {
 
 
 def build(tmp: Path, case):
+    """The copy of the demo for a case (see the module): a snippet as the chapter _9_test.md after the last chapter
+    (and its subchapters), or the edits of other files."""
     doc = tmp / 'content' / 'demo_starter'
     shutil.copytree(DEMO, doc)
+    images = doc / 'images'
+    for suffix in ('png', 'svg'):
+        if not (images / f'bauteil.{suffix}').is_file():
+            shutil.copy(min(images.rglob(f'*.{suffix}')), images / f'bauteil.{suffix}')
     man = doc / '_main_.md'
+    s = re.sub(r",? ?uuid='[0-9a-f-]+'", '', man.read_text(encoding='utf-8'))
+    man.write_text(s.replace("state='development'", "state='production'"), encoding='utf-8')
     if isinstance(case, str):
         (doc / '_9_test.md').write_text("# Test {{ anchor('kap_test9') }}\n\n" + case + "\n", encoding='utf-8')
-        s = man.read_text().replace("{{ chapter('_5_didaktik.md', image='images/kapitel_5.svg') }}",
-                                    "{{ chapter('_5_didaktik.md', image='images/kapitel_5.svg') }}\n{{ chapter('_9_test.md') }}")
-        man.write_text(s)
+        lines = man.read_text(encoding='utf-8').split('\n')
+        last = max(i for i, ln in enumerate(lines) if re.match(r"\{\{ (sub)?chapter\(", ln))
+        lines.insert(last + 1, "{{ chapter('_9_test.md') }}")
+        man.write_text('\n'.join(lines), encoding='utf-8')
     else:
         for f, mode, text in case if isinstance(case, list) else [case]:
             p = doc / f
@@ -240,16 +292,20 @@ def run(name, case):
                            cwd=tmp, capture_output=True, text=True, env={**os.environ, 'PYTHONDONTWRITEBYTECODE': '1'})
         real = 'FAIL' if r.returncode else 'pass'
         real_msg = ' | '.join(ln for ln in r.stderr.splitlines() if ln.strip())[-300:]
-        c = subprocess.run([sys.executable, '-B', str(CHECKER), str(doc)], capture_output=True, text=True)
+        c = subprocess.run([sys.executable, '-B', str(CHECKER), '.'], cwd=doc, capture_output=True, text=True)
         lines = [ln for ln in c.stdout.splitlines() if ': ' in ln and not ln.startswith('--')]
-        # ignore the demo's own known findings
-        lines = [ln for ln in lines if not (ln.startswith(('_2_bilder.md:92:', '_2_bilder.md:109:')) or '_2_bilder.md:92' in ln or '_2_bilder.md:109' in ln)]
+        if name != 'ok_baseline':   # the demo's own findings
+            lines = [ln for ln in lines if ln not in KNOWN]
         level = 'error' if any(': error: ' in ln for ln in lines) else 'warning' if any(': warning: ' in ln for ln in lines) else 'ok'
         return real, real_msg, level, lines
 
 
+KNOWN: set[str] = set()   # the checker's findings on the demo (ok_baseline)
+
+
 def main():
     only = sys.argv[1:]
+    KNOWN.update(run('ok_baseline', CASES['ok_baseline'])[3])
     mismatches = total = 0
     for name, case in CASES.items():
         if only and name not in only:

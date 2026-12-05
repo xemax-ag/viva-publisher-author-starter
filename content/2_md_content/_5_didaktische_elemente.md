@@ -31,15 +31,15 @@ Mit year= gilt link_leo() nur in den genannten futuremem-Jahren, zweistellig: ei
 {
   "uuid": "c4f44975-7afd-45c2-b1f0-30aa8d15f075",
   "pk_lze2bpl": {
-    "26": ["E27A4E68-2441-44A1-9591-C228C4665F45"],
-    "27": ["E27A4E68-2441-44A1-9591-C228C4665F45", "3082EC75-46DA-4614-B452-1F4F9B1AD77A"]
+    ">=26": ["E27A4E68-2441-44A1-9591-C228C4665F45"],
+    "27": ["3082EC75-46DA-4614-B452-1F4F9B1AD77A"]
   }
 }
 {% endcall %}
 
-link_fm() direkt unter einem Titel hält seine Verknüpfung mit futuremem fest, das FmLink der Datenbank als JSON zwischen {% raw %}{% call link_fm() %}{% endraw %} und {% raw %}{% endcall %}{% endraw %}: seine uuid und je futuremem-Jahr die Schlüssel seiner Zeilen der Tabelle lze2bpl, hier für 2026 einer und für 2027 zwei. Höchstens einmal pro Titel. Word und das PDF zeigen davon nichts; im JSON ist es fm_link des Titels. {{ uuid('b11c155d-41be-48b9-9f0f-724e9b333489') }}
+link_fm() direkt unter einem Titel hält seine Verknüpfung mit futuremem fest, das FmLink der Datenbank als JSON zwischen {% raw %}{% call link_fm() %}{% endraw %} und {% raw %}{% endcall %}{% endraw %}: seine uuid und je Jahresangabe die Schlüssel seiner Zeilen der Tabelle lze2bpl. Eine Jahresangabe schreibt die Jahre wie year= von link_leo() zweistellig, als Text: ein Jahr ("27"), eine Liste ("[26, 27]"), ein Vergleich (">=26") oder ein Bereich ("26-28"), "None" für jedes Jahr. Angaben dürfen sich überschneiden, ein Jahr hat die Zeilen aller Angaben, die es einschliessen: hier ab 2026 die erste, 2027 dazu die zweite. Höchstens einmal pro Titel. Word und das PDF zeigen davon nichts; im JSON ist es fm_link des Titels. {{ uuid('b11c155d-41be-48b9-9f0f-724e9b333489') }}
 
-\### Verknüpfung eines Titels mit futuremem<br>{% raw %}{% call link_fm() %}{% endraw %}<br>{<br>  "uuid": "c4f44975-…",<br>  "pk_lze2bpl": {<br>    "26": ["E27A4E68-…"],<br>    "27": ["E27A4E68-…", "3082EC75-…"]<br>  }<br>}<br>{% raw %}{% endcall %}{% endraw %} {{ uuid('0a81969b-36cf-4cce-bab3-4652a37f39c4') }}
+\### Verknüpfung eines Titels mit futuremem<br>{% raw %}{% call link_fm() %}{% endraw %}<br>{<br>  "uuid": "c4f44975-…",<br>  "pk_lze2bpl": {<br>    ">=26": ["E27A4E68-…"],<br>    "27": ["3082EC75-…"]<br>  }<br>}<br>{% raw %}{% endcall %}{% endraw %} {{ uuid('0a81969b-36cf-4cce-bab3-4652a37f39c4') }}
 
 ## Etiketten {{ uuid('e63a57c4-711b-4fe4-aafb-f6686b743fb2') }}
 
