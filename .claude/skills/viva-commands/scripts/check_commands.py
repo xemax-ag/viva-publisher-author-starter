@@ -120,7 +120,7 @@ ALIGNS = ('left', 'center', 'right')
 
 RAW_RE = re.compile(r'\{%-?\s*raw\s*-?%\}.*?\{%-?\s*endraw\s*-?%\}', re.S)
 MD_COMMENT_RE = re.compile(r'^\[//\]: #(?: *\(.*\)| *".*"| *\'.*\')?[ \t]*$')
-FENCE_RE = re.compile(r'^\s*(```|~~~)')
+FENCE_RE = re.compile(r'^\s*(`{3,}|~{3,})')  # its run of ` or ~: a line of only those, as many, closes it
 HEADING_RE = re.compile(r'^(#{1,6})\s')
 LIST_ITEM_RE = re.compile(r'^\s*([-*+]|\d+[.)])\s')
 PLACEHOLDER_RE = re.compile(r'\(\(([^()\s]+\.[A-Za-z0-9]+)\)\)')
@@ -128,7 +128,10 @@ MD_IMAGE_RE = re.compile(r'!\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)')
 CALLOUT_RE = re.compile(r'^\s*>\s*\[!([A-Za-z_]+)\]')
 # HTML tables as the converter reads them (md_to_docx/html_table.py): its tags, the values of a cell's look, a row's
 # height; a cell line it makes a list item besides the documented «- » and «1. »
-HTML_TAGS = {'table', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th', 'strong', 'b', 'em', 'i', 'a', 'br', 'p'}
+HTML_TAGS = {'table', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th', 'strong', 'b', 'em', 'i', 'sup', 'sub', 'a', 'br',
+             'p'}
+# a cell line starting inside one of them is no list item: the converter writes **…**, *…*, <sup>…</sup> before it
+STYLED_TAGS = ('strong', 'b', 'em', 'i', 'sup', 'sub')
 CELL_LOOKS = {'vertical': ('up', 'down'), 'align': ('left', 'center', 'right'),
               'valign': ('top', 'middle', 'center', 'bottom')}
 ROW_HEIGHT_RE = re.compile(r'^\d+(?:[.,]\d+)?\s*(?:cm|mm|pt)$')
@@ -350,16 +353,20 @@ class Doc:
         for m in RAW_RE.finditer(text):   # literal text for the render step: text here (a uuid() after it is not alone)
             masked = masked[:m.start()] + re.sub(r'[^\n]', 'x', text[m.start():m.end()]) + masked[m.end():]
         lines = masked.split('\n')
-        fence = False
+        fence = None   # the run of ` or ~ the open code block began with (CommonMark: ```` holds a ``` line)
         self.fence_lines: set[int] = set()
         for i, ln in enumerate(lines):
-            if FENCE_RE.match(ln):
+            if fence is not None:
                 self.fence_lines.add(i)
-                fence = not fence
+                s = ln.strip()
+                if len(s) >= len(fence) and s == fence[0] * len(s):
+                    fence = None
                 continue
-            if fence:
+            if m := FENCE_RE.match(ln):
                 self.fence_lines.add(i)
-            elif MD_COMMENT_RE.match(ln):
+                fence = m.group(1)
+                continue
+            if MD_COMMENT_RE.match(ln):
                 lines[i] = ' ' * len(ln)
         masked = '\n'.join(lines)
         self.line_starts = [0]
@@ -598,7 +605,7 @@ class HtmlTableScan(HTMLParser):
         self.cell = False                 # inside a <td> or <th>
         self.row: tuple[int, bool, list[bool]] | None = None   # its <tr>'s line, its height, per cell: turned
         self.text: list[str] = []         # the current line of the cell's text
-        self.styled = 0                   # the open <strong>, <b>, <em>, <i> of the cell
+        self.styled = 0                   # the open <strong>, <b>, <em>, <i>, <sup>, <sub> of the cell
         self.line_styled = False          # the current line's text starts inside one of them (**+ ja**: no item)
 
     def add(self, level: str, message: str, line: int | None = None) -> None:
@@ -643,7 +650,7 @@ class HtmlTableScan(HTMLParser):
             self.add('error', f'`<{tag}>` is not possible outside of a cell')
         elif tag in ('br', 'p'):
             self.end_line()
-        elif tag in ('strong', 'b', 'em', 'i'):
+        elif tag in STYLED_TAGS:
             self.styled += 1
         elif tag not in HTML_TAGS:
             self.add('error', f'`<{tag}>` is not possible in an HTML table (tags: {", ".join(sorted(HTML_TAGS))})')
@@ -658,7 +665,7 @@ class HtmlTableScan(HTMLParser):
             self.end_row()
         elif tag in ('td', 'th'):
             self.end_cell()
-        elif tag in ('strong', 'b', 'em', 'i'):
+        elif tag in STYLED_TAGS:
             self.styled = max(0, self.styled - 1)
 
     def handle_data(self, data):
@@ -699,12 +706,14 @@ class HtmlTableScan(HTMLParser):
 
 # --------------------------------------------------------------------------- value checks
 
-CELL_DELIMITER = re.compile(r'(?<!\\)\||<br\s*/?>|</?t[dh]\b[^>]*>|</?p\b[^>]*>', re.I)
+# an author comment first: a paragraph of its own in the cell, a | in it no cell's end
+CELL_DELIMITER = re.compile(r'<!--.*?-->|(?<!\\)\||<br\s*/?>|</?t[dh]\b[^>]*>|</?p\b[^>]*>', re.I)
 
 
 def alone_in_cell(doc, c) -> bool:
     """The call stands alone on its line of a table cell: only white space between it and the delimiters around it
-    (a pipe, <td>, </td>, <th>, <br>, <p>), as the render step requires for image(overlay=…) in a cell."""
+    (a pipe, <td>, </td>, <th>, <br>, <p>, an author comment <!-- … -->), as the render step requires for
+    image(overlay=…) in a cell."""
     start = doc.line_starts[c.line]
     end = doc.line_starts[c.line + 1] - 1 if c.line + 1 < len(doc.line_starts) else len(doc.masked)
     line, s, e = doc.masked[start:end], c.start - start, c.end - start

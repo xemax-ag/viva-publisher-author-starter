@@ -47,16 +47,22 @@ may edit.
    | --- | --- |
    | `_main_.md` | manifest: document (title, state, type, language), watermark, cover with picture, imprint, management summary, TOC, chapters with opener pictures, a chapter with two subchapters, lists of figures/tables, glossar, bibliography, keyword index |
    | `cover.md`, `impressum.md`, `management_summary.md`, `glossar.md`, `quellen.md` | the formats of these files |
-   | `_1_text_und_struktur.md` | headings + `anchor()`, bold/italic, `color()`, `<br>`, escapes, lists, `{% call list() %}`, `link()`, `ref()`, `footnote()`, `cite()`, `index()`, `uuid()`, comments, code blocks, `page_break()` |
-   | `_2_bilder.md` | `image()` with every option (also `overlay`: arrows over a picture, reaching beside it), Markdown picture, placeholder `((…))`, `qr_code()`, `grid()` |
-   | `_3_0_tabellen.md` | pipe tables, `Tabelle:` captions, `table()` widths/anchor/`numbered`/`heading`/`note`; the chapter of the two subchapters below |
+   | `_1_text_und_struktur.md` | headings + `anchor()`, bold/italic, `color()`, `<br>`, escapes, lists, `{% call list() %}`, a Markdown link `[…](…)`, `ref()`, `footnote()`, `cite()`, `index()`, `uuid()`, an author comment `<!-- … -->`, a code block, `page_break()`; `link()` and the comments `{# … #}` and `[//]: # (…)` only as shown source |
+   | `_2_bilder.md` | `image()` with every option (also `overlay`: arrows over a picture, reaching beside it), placeholder `((…))`, `qr_code()`, `grid()`; a Markdown picture `![…](…)` only as shown source |
+   | `_3_0_tabellen.md` | `Tabelle:` captions, `table()` widths/anchor/`numbered`/`heading`/`note`, on HTML tables (the Word import writes every table as one); a pipe table only as shown source (the source of Tabelle 3.1, below it); the chapter of the two subchapters below |
    | `_3_1_html_tabellen.md` | a subchapter (no `#` heading, starts at `##`): how `subchapter()` and `document(state=…)` work, HTML tables, colspan/rowspan, turned cells, row `height`, `bgcolor`, a table's `overlay` |
    | `_3_2_bilder_in_tabellen.md` | a subchapter: `type='pictures'`, `type='layout'`, a cell picture with its `overlay` beside a cell with `indent`, `content()` |
    | `_4_formeln.md` | `formula()` inline, on its own line, `align`, LaTeX examples |
-   | `_5_didaktische_elemente.md` | `label()` + icons, `learning_objectives()` + `link_leo()` (in the table and at the end of a heading or paragraph, with `year=`), `link_fm()`, `note()`, `frame()`, boxes `> [!AUFGABE]` etc., Selbstkontrolle |
+   | `_5_didaktische_elemente.md` | `label()` + icons, `learning_objectives()` + `link_leo()` (in the table and at the end of a paragraph, as at the end of a heading; with `year=`), `link_fm()`, `note()`, `frame()`, boxes `> [!AUFGABE]` etc., Selbstkontrolle |
 
-   Each demo section shows its source again in a `{% raw %}` code block. That is only there to teach the commands.
-   Do not copy those code blocks into real content.
+   The demo was regenerated from Word (its blocks carry uuids), so most sections show their source as text: a
+   paragraph after the working element, its lines joined with `<br>`, each call in `{% raw %}` … `{% endraw %}` (a
+   few are still `{% raw %}` code blocks). That text is only there to teach the commands. Copy the working element,
+   never the shown source: its `<br>` joins lines that must stand on lines of their own (a pipe table's rows, a call
+   alone on its line). What the demo has only as shown source (a pipe table, a Markdown picture, `link()`, the
+   comments `{# … #}` and `[//]: # (…)`) takes its form from the table below and COMMANDS.md. Its two checker
+   warnings are expected, leave them: `qr_code()` without text (on purpose), and the shown source `Tabelle: …` in
+   `_3_0_tabellen.md`.
 
 ## Workflow
 
@@ -121,6 +127,8 @@ numbered list starts at its first number), `[text](url)`, code fences and escape
 | a header row of only turned cells (criteria written upwards) | `<tr height="4cm">`, as high as its longest turned text: without a height LibreOffice leaves such a row out of the PDF |
 | a cell line starting with `+ `, `- `, `* ` or `1. ` that is no list item (`+ ja`, `- nein`) | escape its first character: `\+ ja`, `\- nein` (else the line becomes a bullet or numbered item) |
 | pictures side by side / text beside a picture | `{% call table(…, type='pictures') %}` / `type='layout'` |
+| program code or other text that must stay exactly as written (Word: Code, Courier New) | a code block: ```` ```python ```` … ```` ``` ```` on lines of their own, the lines as written (no Markdown, no escapes inside); `{% raw %}` … `{% endraw %}` around it if it shows calls. In Word one paragraph in the style Code. |
+| superscript or subscript (Word: Hochgestellt, Tiefgestellt; H₂O, m², «¹⁾») | `H<sub>2</sub>O`, `m<sup>2</sup>`: text in the text's font, also in the cells of pipe and HTML tables; Markdown and inline calls work inside (`<sup>**2**</sup>`). No `formula()` for it (that is an equation); inside a formula an exponent stays LaTeX. `<sup>` meant as text: `\<sup>` |
 | formula (`$…$`, Word equation) | `{{ formula('U = R \cdot I') }}`: inline in the sentence, or on its own line for a display formula. `$…$` stays text. |
 | footnote `[^1]` | `{{ footnote('Text') }}` right after the word, no space before it |
 | literature reference «[1]», «(Meier 1999, S. 23)» | `{{ cite('meier1999', '23') }}` + `meier1999: …` line in the sources file + `bibliography()` in the manifest |

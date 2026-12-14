@@ -50,8 +50,8 @@ A symbol is a character like any other: type or paste it into the text, a table 
 panel, its tab **Ω**: symbols), the Character Map (`charmap`) or Word's Insert › Symbol and copy it; in an HTML table
 also as a character reference (`&#x25A1;` is □). A formula is a `formula()`; these symbols are for the text.
 
-The text's font Meta OT (template `textbook_2026_V02_MetaOT.dotx`; all its weights alike) has these — in Word and in
-the PDF they look like the text around them:
+The font Meta OT (of Word documents made with the former template `textbook_2026_V02_MetaOT.dotx`; all its weights
+alike) has these — in Word and in the PDF they look like the text around them:
 
 | Group | Symbols to copy |
 |---|---|
@@ -74,6 +74,15 @@ text's font with Word's superscript or subscript, not an equation (unlike `formu
 inside (`**m**<sup>**2**</sup>`, `<sup>{{ color('1)') }}</sup>`), also in the cells of a pipe table and of an HTML
 table. The template import writes a superscript or subscript of Word so, its bold and italic inside the tag; `<sup>` as
 text is escaped, `\<sup>`. An exponent or index inside a formula stays LaTeX: `{{ formula('x^{2}') }}`.
+
+## Code blocks
+
+A program listing, or any text that must stay exactly as written, goes between two lines of three backticks
+(```` ```python ```` … ```` ``` ````). In Word it is one paragraph in the style Code: Courier New 9 pt, indented 1 cm,
+its lines as written, no spell check. Inside, Markdown, escapes and glossary links do not apply; leading spaces and tabs
+stay. Jinja runs in a code block too, so a block that shows calls goes in `{% raw %}` … `{% endraw %}`. The template
+import reads Code paragraphs back as a code block (consecutive ones as one block, `{% raw %}` around one holding `{{`,
+`{%` or `{#`). The language after the backticks is not kept (Word has no place for it), and a code block takes no uuid.
 
 ## The Word imports
 
@@ -373,7 +382,8 @@ circles, lines or text — for a picture what a table's overlay is for a table (
 - **In Word** the overlay is a normal picture in front of the text, anchored in the picture's paragraph; its name in
   the Selection Pane holds the place of its call, e.g. `viva image overlay @ _1_k.md:24`.
 - **In a table cell** the picture must stand alone on its line of the cell (alone between the pipes, alone in its
-  `<td>`, or after a `<br>`; beside text it is a problem). The overlay is placed from the picture in the cell the same
+  `<td>`, or after a `<br>`; an author comment `<!-- … -->` right before or after it is a paragraph of its own, as
+  the Word import writes it; beside text it is a problem). The overlay is placed from the picture in the cell the same
   way, without room: it may reach over the cell's edge, e.g. arrows from the text in the next cell (whose `indent`
   keeps it clear of them):
 
@@ -726,19 +736,19 @@ cell and a missing `</table>` are problems.
 `type`: the kind of table, `'default'` (the default: a table as above) or `'pictures'`: the table as pictures side by
 side, e.g. `{% call table('8.2cm', '7.8cm', type='pictures') %}` (the
 InDesign import writes it so for a group of pictures, an HTML table of `<td>` cells; the template import for a table in
-the style Picture Table whose cells hold only pictures and captions), without a `Tabelle: …` line (a picture
-table has no caption number). The table gets the style Picture Table (no borders, no cell margins, no header row). In
+the style Layout Table whose cells hold only pictures and captions), without a `Tabelle: …` line (a picture
+table has no caption number). The table gets the style Layout Table (no borders, no cell margins, no header row). In
 its cells a line (separated by `<br>`) of only `image()` calls is a paragraph in the style Image, consecutive text
 lines one paragraph in the style Figure Caption; a picture is at most its column's width; the table stays on one page.
 
 `type='layout'`: text and pictures side by side in columns, e.g. a text beside a picture with its caption, without a
-`Tabelle: …` line. The table has no lines and no header row (the style Picture Table), 0.5 cm between its columns and
+`Tabelle: …` line. The table has no lines and no header row (the style Layout Table), 0.5 cm between its columns and
 no margin at its outer edges, so its text lines up with the text column. In its cells the text is the body text
 (Base Text): `<br>` is a line break inside a paragraph (no space, as in a normal table), an empty line (`<br><br>`)
 or a new `<p>` starts a new paragraph (in a normal table both are line breaks too); a line of only `image()` calls is
 a paragraph in the style Image, and each of its pictures with a `title` gets its caption below it: numbered, or with `numbered=False` only the
 title (`wrap` stays a problem); a picture is at most its column's width. Its rows may break across pages. The template
-import writes it for a table in the style Picture Table with other text in its cells.
+import writes it for a table in the style Layout Table with other text in its cells.
 
 ```markdown
 {% call table('8.2cm', '7.8cm', type='layout') %}

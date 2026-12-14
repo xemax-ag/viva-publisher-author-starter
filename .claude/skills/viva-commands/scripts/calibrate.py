@@ -110,6 +110,10 @@ CASES = {
     'image_overlay_wrap': "{{ image('images/bauteil.png', overlay='images/bauteil.svg', wrap=True, align='left') }}",
     'ok_image_overlay_in_cell': "| a | b |\n| --- | --- |\n| x | {{ image('images/bauteil.png', overlay='images/bauteil.svg') }} |",
     'ok_image_overlay_in_html_cell': "<table>\n  <tr><td>x</td><td>{{ image('images/bauteil.png', overlay='images/bauteil.svg') }}</td></tr>\n</table>",
+    'ok_image_overlay_in_cell_comment': "<table>\n  <tr><td>x</td><td>{{ image('images/bauteil.png', overlay='images/bauteil.svg') }}"
+                                        "<!-- Autorenkommentar: Bild.jpg --></td></tr>\n</table>",
+    'ok_sup_sub_in_html_cell': "<table>\n  <tr><td>H<sub>2</sub>O</td><td>m<sup>**2**</sup></td></tr>\n</table>",
+    'sup_outside_of_a_cell': "<table>\n  <tr><sup>2</sup><td>a</td></tr>\n</table>",
     'image_overlay_in_cell_beside_text': "| a | b |\n| --- | --- |\n| x | Bild: {{ image('images/bauteil.png', overlay='images/bauteil.svg') }} |",
     'table_overlay_height_bad': "{% call table('4cm', '*', overlay='images/bauteil.png', overlay_height='hoch') %}\n"
                                 "| a | b |\n{% endcall %}",

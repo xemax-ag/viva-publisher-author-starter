@@ -111,9 +111,12 @@ Ein HTML-Kommentar dagegen wird ein Autorenkommentar in der Formatvorlage Author
 
 <!-- Autorenkommentar: Bitte das Foto der Druckmaschine noch nachliefern. -->
 
-Ein Codeblock zwischen drei Backticks erscheint eingerückt, Zeile für Zeile, so wie die Beispiele in diesem Dokument: {{ uuid('ee40ccfc-7b53-4cfb-b6f4-472713f1eded') }}
+Ein Codeblock zwischen drei Backticks erscheint in Word in der Formatvorlage Code: in Courier New, eingerückt, Zeile für Zeile so, wie er geschrieben ist: {{ uuid('ee40ccfc-7b53-4cfb-b6f4-472713f1eded') }}
 
-def flaeche(breite: float, hoehe: float) -> float:<br> return breite \* hoehe {{ uuid('2afbca6d-d381-41ed-9004-f292c3dc95a9') }}
+```python
+def flaeche(breite: float, hoehe: float) -> float:
+    return breite * hoehe
+```
 
 {% raw %}{# Ein Jinja-Kommentar #}{% endraw %}<br>[//]: # (Ein Markdown-Kommentar)<br><!-- Autorenkommentar: Bitte das Foto der Druckmaschine noch nachliefern. --> {{ uuid('344666fc-7647-4c0f-9f92-ef19bd2bb5d2') }}
 
