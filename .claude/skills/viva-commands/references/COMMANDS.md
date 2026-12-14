@@ -962,9 +962,8 @@ the template import also for a table in the style Learning Objectives Table), wi
 ```
 
 The line form, `{{ learning_objectives() }}` directly before the table, is the same; in `{% call %}` … `{% endcall %}`
-only the table may stand. The render step links each objective's id: a first cell of only an id `LZ_…` becomes
-`{{ link('https://www.example.com/LZ_1057', 'LZ_1057') }}` (its page; md_render/commands/learning_objectives.py:
-`OBJECTIVE_URL`), any other first cell stays; an id with `link_leo()` after it, too (the calls stay after the link).
+only the table may stand. Each objective's id stays as written, without a link: in Word and in the PDF it is the
+cell's text. `link_leo()` after it stays right after it (the render step drops the spaces between).
 
 ### link_leo
 
@@ -1064,6 +1063,14 @@ is the heading's `fm_link`. Errors: `{{ link_fm() }}` (only as `{% call %}`), ar
 JSON or no JSON object, an unknown field, a uuid that is none, no key, a key that names no years (`"2026"`, `"[]"`,
 `"=>26"`, `"28-26"`, `"[26, 26]"`), two keys naming the same years, a key without rows, an empty row, a row twice in a
 key, the call anywhere else (after an empty line, a paragraph or a list item, in a `note()` or `frame()`).
+
+A heading without `link_fm()` gets its `fm_link` in the JSON calculated from the [link_leo](#link_leo) calls: those at
+the end of the heading and in its section up to the next heading (at the end of a paragraph, in a learning objectives
+row) give their keys by their `year=` (none: `"None"`), each key once. A heading without `link_leo()` in its section
+takes the link of the nearest higher heading before it (`#` the highest; a heading of the same or a lower level passes
+nothing on). This starts afresh in each chapter file; a subchapter file carries on its chapter. A written `link_fm()`
+is never changed: it stays as written, and the headings below it without `link_leo()` take it. The calculated links
+are not written back into the Markdown (`json_2_md`).
 
 ### label
 
