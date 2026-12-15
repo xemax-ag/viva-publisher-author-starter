@@ -171,8 +171,10 @@ CASES = {
     'link_fm_uuid_v1': FM(f'{{"uuid": "6ba7b810-9dad-11d1-80b4-00c04fd430c8", "pk_lze2bpl": {{"26": ["{KEY}"]}}}}'),
     'link_fm_no_years': FM('{"pk_lze2bpl": {}}'),
     'ok_link_fm_year_28': FM(f'{{"pk_lze2bpl": {{"28": ["{KEY}"]}}}}'),   # a year futuremem does not have yet
-    'ok_link_fm_years_forms': FM(f'{{"pk_lze2bpl": {{"None": ["{KEY}"], "[26, 27]": ["{KEY}"], "[26,28]": ["{KEY}"], '
+    'ok_link_fm_years_forms': FM(f'{{"pk_lze2bpl": {{"all": ["{KEY}"], "[26, 27]": ["{KEY}"], "[26,28]": ["{KEY}"], '
                                  f'">=26": ["{KEY}"], "<27": ["{KEY}"], "26-28": ["{KEY}"]}}}}'),
+    'ok_link_fm_years_none_former': FM(f'{{"pk_lze2bpl": {{"None": ["{KEY}"]}}}}'),  # every year, the former text
+    'link_fm_years_all_and_none': FM(f'{{"pk_lze2bpl": {{"all": ["{KEY}"], "None": ["{KEY}"]}}}}'),
     'link_fm_year_2026': FM(f'{{"pk_lze2bpl": {{"2026": ["{KEY}"]}}}}'),
     'link_fm_years_space': FM(f'{{"pk_lze2bpl": {{"[ 26]": ["{KEY}"]}}}}'),
     'link_fm_years_reversed_op': FM(f'{{"pk_lze2bpl": {{"=>26": ["{KEY}"]}}}}'),

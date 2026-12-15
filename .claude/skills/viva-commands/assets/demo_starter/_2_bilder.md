@@ -99,6 +99,12 @@ qr_code() erzeugt beim Rendern einen QR-Code; Grösse, Farbe und Ausrichtung sin
 
 {% raw %}{{ qr_code('https://commonmark.org') }}{% endraw %}<br>{% raw %}{{ qr_code('https://spec.commonmark.org/0.31.2/', '2cm', '#03A4C0', 'center') }}{% endraw %}<br>{% raw %}{{ qr_code(size='2cm', alignment='right') }}{% endraw %} {{ uuid('6f632e93-cb1c-46f8-8e42-ae284b6cce90') }}
 
+Mit id= statt eines Textes kommt der Text aus der Datenbank: Die Datei qr_codes.json neben \_main\_.md hält ihn je Sprache (all für jede Sprache, de, fr, it oder en für eine eigene), und der Code zeigt den Text der Sprache des Dokuments, hier den deutschen. Fehlt er, erscheint das Warnzeichen. {{ uuid('bded5a95-ef24-4d90-bd16-b3e3c2191a67') }}
+
+{{ qr_code(id='demo_commonmark', uuid='aa369bcb-b6b5-465d-8a66-aa8dece9f0e5') }}
+
+{% raw %}{{ qr_code(id='demo_commonmark') }}{% endraw %}<br>qr_codes.json: {% raw %}{"demo_commonmark": {"all": "https://commonmark.org", "de": "https://commonmark.org/help/"}}{% endraw %} {{ uuid('5a5d9f60-b1f4-4e85-8765-b24587b30993') }}
+
 ## Rasterpapier {{ uuid('d7c615ea-be0f-4d02-b2a7-88c7249cd547') }}
 
 grid() zeichnet Häuschenpapier, etwa als Platz für eine Skizze oder eine Rechnung: ohne Argumente 32 × 47 Häuschen zu 5 mm, die eine ganze Seite füllen. {{ uuid('0004986f-1f3d-41ed-b2f9-f4977e7858fc') }}

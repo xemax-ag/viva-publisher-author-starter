@@ -5,8 +5,8 @@ r"""Pre-check the Markdown files of a viva publisher document against the rules 
 
 Given a document folder (or any file in it) it finds the manifest `_main_.md`, follows its calls to the cover,
 imprint, management summary, chapters, subchapters, glossar and sources files and checks them together: call syntax and
-arguments, where each command may stand, the files it names, the tags and attributes of HTML tables, and over the
-whole document the uuids, anchors, ref() targets and cite() keys. Without a manifest only the given files are checked (no cross-file checks).
+arguments (a single backslash in a string: a warning), where each command may stand, the files it names, the tags
+and attributes of HTML tables, and over the whole document the uuids, anchors, ref() targets and cite() keys. Without a manifest only the given files are checked (no cross-file checks).
 
 A pre-check, not the render step: it does not run Jinja and does not convert LaTeX (it only checks braces and
 \begin/\end). Calibrated against the converter's md_render: `error` = the render step rejects it, `warning` = the
@@ -75,7 +75,7 @@ SPECS: dict[str, Spec] = {
     'learning_objectives': Spec(varargs='widths', forms='both', own_line=True),
     'link_leo': Spec(varargs='keys', kwonly=('year',)),
     'link_fm': Spec(forms='call', own_line=True, json_body=True),
-    'qr_code': Spec(('text', 'size', 'color', 'alignment'), own_line=True),
+    'qr_code': Spec(('text', 'size', 'color', 'alignment'), kwonly=('id',), own_line=True),
     'grid': Spec(('spacing', 'n_width', 'n_height', 'thickness', 'color', 'alignment'), own_line=True),
     'label': Spec(('text', 'icon', 'link', 'offset_x', 'offset_y'), ('text',), own_line=True),
     'list': Spec(forms='call', own_line=True),
@@ -90,6 +90,8 @@ STATES = ('development', 'production')   # document(state=…)
 TYPES = ('subject_knowledge', 'self_check', 'activation_task', 'task', 'exercise', 'exam',
          'assignment_template', 'author_assignment')   # document(type=…)
 LANGUAGES = ('de', 'fr', 'it', 'en')   # document(language=…): viva_common's Language
+QR_CODES = 'qr_codes.json'   # next to the manifest: the texts of qr_code(id=…), id → {all, de, fr, it, en}
+QR_KEYS = ('all',) + LANGUAGES
 CHAPTER_CALL = re.compile(r'(?<!\w)chapter\s*\(')   # a chapter( call, not subchapter(
 GLOSSAR_CALL = re.compile(r'(?<!\w)glossar\s*\(')
 JINJA_COMMENT = re.compile(r'\{#.*?#\}', re.S)
@@ -100,13 +102,13 @@ KNOWN_CALLOUTS = {'HINWEIS', 'NOTE', 'TIP', 'IMPORTANT', 'WARNING', 'CAUTION', '
                   'LOESUNG', 'LÖSUNG', 'SOLUTION', 'SELBSTKONTROLLE', 'KOMMENTAR', 'COMMENT'}
 TEXT_WIDTH_CM = 16.0
 # year= of link_leo() and document() (md_to_docx/years.py): a year, a list of years, a comparison or a range; the
-# same forms as JSON text name the years of a key of link_fm()'s pk_lze2bpl (viva_common's FmYears), and "None"
+# same forms as JSON text name the years of a key of link_fm()'s pk_lze2bpl (viva_common's FmYears), and "all"
 YEAR_COMPARISON_RE = re.compile(r'(>=|<=|>|<)[1-9][0-9]')
 YEAR_RANGE_RE = re.compile(r'([1-9][0-9])-([1-9][0-9])')
 YEAR_FORMS = ("a year of two digits (27), a list of such years ([26, 27]), a comparison ('>=26', '>26', '<=27', "
               "'<27') or a range ('26-28')")
 FM_YEARS_LIST_RE = re.compile(r'\[([1-9][0-9](?:, ?[1-9][0-9])*)\]')
-FM_YEARS_FORMS = ('"None" (every year), a year of two digits ("27"), a list of such years ("[26, 27]"), a comparison '
+FM_YEARS_FORMS = ('"all" (every year), a year of two digits ("27"), a list of such years ("[26, 27]"), a comparison '
                   '(">=26", ">26", "<=27", "<27") or a range ("26-28")')
 
 UUID4_RE = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$', re.I)
@@ -214,6 +216,28 @@ def rawify(expr: str) -> str:
     return ''.join(out)
 
 
+def single_backslashes(expr: str) -> list[str]:
+    """The undoubled backslashes in the string literals of expr, as '\\*', '\\n' …, each once: Jinja reads a backslash
+    as an escape ('\\n' a newline, '\\*' an invalid escape sequence: deprecated, an error in a future Python). A doubled
+    one or one before the string's own quote is none. Not for formula(): the render step reads its LaTeX as written."""
+    found, quote, i = [], None, 0
+    while i < len(expr):
+        ch = expr[i]
+        if quote:
+            if ch == '\\' and i + 1 < len(expr):
+                pair = expr[i:i + 2]
+                if pair[1] not in ('\\', quote) and pair not in found:
+                    found.append(pair)
+                i += 2
+                continue
+            if ch == quote:
+                quote = None
+        elif ch in '\'"':
+            quote = ch
+        i += 1
+    return found
+
+
 _CONSTS = {'true': True, 'false': False, 'none': None, 'True': True, 'False': False, 'None': None}
 
 
@@ -280,7 +304,7 @@ def year_problem(years) -> str | None:
 def fm_years_key(key: str) -> tuple[object, str | None]:
     """The years a key of link_fm()'s pk_lze2bpl names (viva_common's FmYears, as its JSON text) and what is wrong
     with it (None: nothing)."""
-    if key == 'None':
+    if key in ('all', 'None'):  # 'None': the former text of every year, which FmYears reads too
         return None, None
     if re.fullmatch(r'[1-9][0-9]', key):
         return int(key), None
@@ -447,6 +471,11 @@ class Doc:
                 report.error(path, ln + 1, f'unknown command `{name}()` ' + (
                     f'(now `{{{{ {RENAMED[name]} }}}}`)' if name in RENAMED else '(see the overview in COMMANDS.md)'))
                 continue
+            if name != 'formula' and (single := single_backslashes(expr)):
+                written, doubled = ', '.join(f'`{s}`' for s in single), ', '.join(f'`\\{s}`' for s in single)
+                report.warn(path, ln + 1, f'`{name}()`: a single backslash in a string ({written}) Jinja reads as an '
+                                          f'escape (or an invalid escape sequence, an error in a future Python): '
+                                          f'write it doubled ({doubled}); only formula() takes LaTeX as written')
             args = self._bind(name, spec, pos, kws, ln)
             call = Call(name, args, form, ln, eln, s, e, alone, tuple(c.name for c in stack), in_fence, in_span)
             self.calls.append(call)
@@ -746,6 +775,8 @@ class Checker:
         self.state = 'production'   # document(state=…): in development a reference without target only warns
         self.indexes: list[tuple[Path, int]] = []   # each index() of a chapter: its file and line
         self.glossar_comment: int | None = None     # the manifest line of a glossar() commented out
+        self.language: str | None = None   # document(language=…): the text of a qr_code(id=…); None: only 'all'
+        self.qr_ids: list[tuple[str, Path, int]] = []   # each qr_code(id=…): its id, file and line
         self.table_ctx: dict[int, Call] = {}   # line of a table row -> its table()/learning_objectives() call (per file)
         self.table_caption: dict[int, bool] = {}
 
@@ -1086,6 +1117,8 @@ class Checker:
         self.year_arg(doc, c)
         if c.args.get('state') in STATES:
             self.state = c.args['state']
+        if c.args.get('language') in LANGUAGES:
+            self.language = c.args['language']
 
     def c_logo(self, doc, c):
         v = c.args.get('name')
@@ -1163,7 +1196,13 @@ class Checker:
         pass
 
     def c_qr_code(self, doc, c):
-        if c.args.get('text') is None:
+        if 'id' in c.args:   # its text from qr_codes.json, in the document's language: resolve()
+            if c.args.get('text') is not None:
+                self.r.error(doc.path, c.line + 1, '`qr_code()`: `text` or `id`, not both')
+            elif self.need(isinstance(c.args['id'], str) and c.args['id'].strip() != '', doc, c,
+                           '`id` must be a non-empty string'):
+                self.qr_ids.append((c.args['id'], doc.path, c.line + 1))
+        elif c.args.get('text') is None:
             self.r.warn(doc.path, c.line + 1, '`qr_code()` without text: a warning sign «QR-CODE FAILURE»')
         self.len_arg(doc, c, 'size', ('cm', 'mm', 'in', 'pt'))
         self.color_arg(doc, c, 'color')
@@ -1479,6 +1518,52 @@ class Checker:
         if cross_file and self.glossar_comment is not None and 'glossar' not in self.once:
             report(self.manifest, self.glossar_comment, '`glossar()` commented out: the terms in the text are not '
                                                         'linked to the Glossar' + instead('built without Glossar'))
+        if cross_file and self.qr_ids:
+            texts = self.qr_codes()
+            for id, p, ln in self.qr_ids:
+                if texts is None:
+                    problem = f'no {QR_CODES} next to the manifest'
+                elif id not in texts:
+                    problem = f'not in {QR_CODES}'
+                elif not texts[id].get(self.language or 'all') and not texts[id].get('all'):
+                    problem = f'no text for {self.language or "every language"} in {QR_CODES}'
+                else:
+                    continue
+                report(p, ln, f'`qr_code(id={id!r})`: {problem}' + instead('built with the QR-CODE FAILURE sign'))
+
+    def qr_codes(self) -> dict[str, dict] | None:
+        """The texts of qr_codes.json next to the manifest (render step: md_render/qr_codes.py), each wrong entry an
+        error, whatever the state, and left out; None without the file."""
+        path = self.manifest.parent / QR_CODES
+        if not path.is_file():
+            return None
+        try:
+            data = json.loads(path.read_text(encoding='utf-8-sig'))   # a UTF-8 BOM read, as the render step does
+        except json.JSONDecodeError as e:
+            self.r.error(path, e.lineno, f'{QR_CODES}: no JSON: {e.msg} (line {e.lineno})')
+            return {}
+        except (OSError, UnicodeDecodeError) as e:
+            self.r.error(path, 1, f'{QR_CODES}: cannot be read ({e})')
+            return {}
+        if not isinstance(data, dict):
+            self.r.error(path, 1, f'{QR_CODES}: no JSON object: id → QR code text')
+            return {}
+        texts = {}
+        for id, value in data.items():
+            problems = [] if id.strip() else ['a blank id']
+            if not isinstance(value, dict):
+                problems.append(f'no object of texts ({", ".join(QR_KEYS)})')
+            else:
+                problems += [f'{k}: unknown key ({", ".join(QR_KEYS)})' for k in value if k not in QR_KEYS]
+                problems += [f'{k}: a blank text' for k, v in value.items()
+                             if k in QR_KEYS and v is not None and not (isinstance(v, str) and v.strip())]
+                if not any(isinstance(value.get(k), str) for k in QR_KEYS):
+                    problems.append(f'no text: at least one of {", ".join(QR_KEYS)}')
+            for problem in problems:
+                self.r.error(path, 1, f'{QR_CODES}: {id!r}: {problem}')
+            if not problems:
+                texts[id] = value
+        return texts
 
 
 # --------------------------------------------------------------------------- main

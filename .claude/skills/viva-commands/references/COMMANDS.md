@@ -23,7 +23,10 @@ its check is a problem with its file and line; then nothing is converted.
   `3\. Schritt` is no list, `\# kein Titel` no heading, `2\*3\*4` no emphasis — the Word import (`docx_to_md`)
   writes such text so. Not in code (a code span, a code block) and not in the LaTeX of `formula()`.
 - **Arguments:** by name, e.g. `image('bild.png', width='8cm')`; the ones listed as *positional* also by position,
-  in that order. An unknown or a missing argument is a problem. Strings in `'…'` or `"…"`.
+  in that order. An unknown or a missing argument is a problem. Strings in `'…'` or `"…"`. A backslash in a string
+  is written doubled, as the imports write it: `note='\\* Mögliche Gewichtung'` (an escaped `*` of the Markdown text),
+  `title='C:\\Daten'`. Jinja reads a single one as an escape (`'\n'` a newline) or as an invalid escape sequence
+  (`'\*'`: deprecated, an error in a future Python). Not in `formula()`: its LaTeX is written as is.
 - **Files:** relative to the calling file (in the manifest: the manifest folder); a leading `/` is relative to the
   manifest folder. The file arguments named below must exist.
 - **Once:** `document()` and `logo()` at most once per document.
@@ -138,8 +141,8 @@ and list what they could not write as it is in `CONVERT.md` and `CONVERT.json`:
 | [`table`](#table) | chapter | `*widths`, `type='default'`, `anchor=None`, `numbered=True`, `heading=None`, `note=None` | the column widths of the next table (`type='pictures'`: pictures side by side; `type='layout'`: text and pictures in columns) |
 | [`learning_objectives`](#learning_objectives) | chapter | `*widths='2.3cm', '13.7cm'` | the next table as the learning objectives |
 | [`link_leo`](#link_leo) | chapter, after the number of a learning objective, or at the end of a heading or a text paragraph | `*keys`, `year=None` | its keys in the database futuremem (link learning objective), valid for the years of `year`: a Word comment `link_leo: …` on the number, the heading or the paragraph |
-| [`link_fm`](#link_fm) | chapter, `{% call %}` only, on the line right after a heading | – (its body: the JSON of an FmLink, `uuid`, `pk_lze2bpl`) | the heading's link to futuremem (FmLink): by years (`"27"`, `"[26, 27]"`, `">=26"`, `"26-28"`, `"None"`) its rows of lze2bpl; nothing in Word or the PDF |
-| [`qr_code`](#qr_code) | chapter | `text=None`, `size='2.5cm'`, `color='#007DB3'`, `alignment='left'` | a QR code (without text a warning sign) |
+| [`link_fm`](#link_fm) | chapter, `{% call %}` only, on the line right after a heading | – (its body: the JSON of an FmLink, `uuid`, `pk_lze2bpl`) | the heading's link to futuremem (FmLink): by years (`"27"`, `"[26, 27]"`, `">=26"`, `"26-28"`, `"all"`) its rows of lze2bpl; nothing in Word or the PDF |
+| [`qr_code`](#qr_code) | chapter | `text=None`, `size='2.5cm'`, `color='#007DB3'`, `alignment='left'`, `id=None` | a QR code (without text a warning sign); by `id` its text from `qr_codes.json`, per language |
 | [`grid`](#grid) | chapter | `spacing='5mm'`, `n_width=32`, `n_height=47`, `thickness='0.15mm'`, `color='#A8C9CF'`, `alignment='left'` | squared paper: a grid of squares |
 | [`label`](#label) | chapter | `text`, `icon=None`, `link=None`, `offset_x=None`, `offset_y=None` | a label with an icon, e.g. «Lernziel», «Selbstkontrolle», «Hinweis» |
 | [`list`](#list) | chapter, `{% call %}` only | – | the list inside, as it is (its identifier: `uuid`) |
@@ -176,6 +179,7 @@ yet. `state`:
 | [`cite()`](#cite) | [`bibliography()`](#bibliography) in the manifest, or the key's entry in its sources file | `[?]` in its place (`built with [?]`) |
 | [`index()`](#index) | [`keyword_index()`](#keyword_index) in the manifest | no Stichwortverzeichnis (`built without Stichwortverzeichnis`) |
 | the terms of the Glossar | [`glossar()`](#glossar), commented out in the manifest | no Glossar, the terms not linked (`built without Glossar`) |
+| [`qr_code(id=…)`](#qr_code) | its text in `qr_codes.json` next to the manifest (the file, the id, or a text for the document's language) | the warning sign «QR-CODE FAILURE» (`built with the QR-CODE FAILURE sign`) |
 
 `language` (required, by name only): the language the document is written in, viva_common's `Language`: `'de'`,
 `'fr'`, `'it'` or `'en'`. A `document()` without it, or with another value, is a problem. The conversion writes it
@@ -890,6 +894,23 @@ modules in `color` (`#RRGGBB`), at the `alignment` of the text column: `'left'` 
 and writes it into the rendered folder (`qr_codes/`); without `text` the picture is a warning sign with «QR-CODE
 FAILURE», as large, so a missing code shows.
 
+`{{ qr_code(id='sk_12') }}`, `{{ qr_code(id='sk_12', size='2cm') }}` — instead of `text`, by name only: the code of
+a QR code of the database (`publisher.cnt_qr_codes`, its `id`), whose text, mostly a URL, can differ per language. The
+render step takes it from `qr_codes.json` next to the manifest (`_main_.md`): a JSON object, each key an id, each
+value its texts — `all` for every language, `de`, `fr`, `it`, `en` a language's own —, at least one, none blank:
+
+```json
+{"sk_12": {"all": "https://viva.ch/sk/12", "fr": "https://viva.ch/fr/sk/12"}}
+```
+
+The code shows the text of the document's language ([`document(language=…)`](#document)), else `all`; without a
+`document()` only `all`. The API writes the file from the database when it builds a document; written by hand, it
+serves the same. A file that is no such object, or a wrong entry in it, is a problem; an id without text (no file, the
+id not in it, no text for the language) is a reference without target: a problem, in a document in development the
+warning sign (see [`document()`](#document)). `text` and `id` together are a problem. The Word import reads the id back
+(the code's SVG carries it) and keeps a `qr_codes.json` in the folder it overwrites; in the JSON (db_json) the
+argument is `qr_code_id`.
+
 ### content
 
 `{% call content(uuid='…') %} … {% endcall %}` — in a table cell (an HTML table's `<td>` or `<th>`, a pipe-table
@@ -1044,7 +1065,7 @@ viva_common):
 
 | key | years |
 |---|---|
-| `"None"` | every year |
+| `"all"` | every year (`"None"`, the former text, is read too) |
 | `"27"` | that year |
 | `"[26, 27]"` | those years, at least one, each once (`"[26,27]"` is read too) |
 | `">=26"`, `">26"`, `"<=27"`, `"<27"` | a comparison |
@@ -1061,16 +1082,20 @@ the document). Any layout of the JSON is read; the JSON conversion (`db_json`) w
 nothing of it: neither Word nor the PDF show it, and the Word imports cannot read it back. In the JSON of `db_json` it
 is the heading's `fm_link`. Errors: `{{ link_fm() }}` (only as `{% call %}`), arguments in the call, a body that is no
 JSON or no JSON object, an unknown field, a uuid that is none, no key, a key that names no years (`"2026"`, `"[]"`,
-`"=>26"`, `"28-26"`, `"[26, 26]"`), two keys naming the same years, a key without rows, an empty row, a row twice in a
-key, the call anywhere else (after an empty line, a paragraph or a list item, in a `note()` or `frame()`).
+`"=>26"`, `"28-26"`, `"[26, 26]"`), two keys naming the same years (also `"all"` and `"None"`), a key without rows,
+an empty row, a row twice in a key, the call anywhere else (after an empty line, a paragraph or a list item, in a
+`note()` or `frame()`).
 
 A heading without `link_fm()` gets its `fm_link` in the JSON calculated from the [link_leo](#link_leo) calls: those at
 the end of the heading and in its section up to the next heading (at the end of a paragraph, in a learning objectives
-row) give their keys by their `year=` (none: `"None"`), each key once. A heading without `link_leo()` in its section
+row) give their keys by their `year=` (none: `"all"`), each key once. A heading without `link_leo()` in its section
 takes the link of the nearest higher heading before it (`#` the highest; a heading of the same or a lower level passes
-nothing on). This starts afresh in each chapter file; a subchapter file carries on its chapter. A written `link_fm()`
-is never changed: it stays as written, and the headings below it without `link_leo()` take it. The calculated links
-are not written back into the Markdown (`json_2_md`).
+nothing on). A chapter's first `learning_objectives()` (in the chapter file or a subchapter) also gives the keys of
+its rows to the chapter's `#` heading, after the heading's own: the `#` passes them on to the headings without
+`link_leo()` (e.g. «Einführung / Lernsituation»); a later `learning_objectives()` does not. This starts afresh in
+each chapter file; a subchapter file carries on its chapter. A written `link_fm()` is never changed: it stays as
+written, and the headings below it without `link_leo()` take it. The calculated links are not written back into the
+Markdown (`json_2_md`).
 
 ### label
 
