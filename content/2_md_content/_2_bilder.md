@@ -114,3 +114,11 @@ grid() zeichnet Häuschenpapier, etwa als Platz für eine Skizze oder eine Rechn
 {{ grid(spacing='4mm', n_width=20, n_height=5, thickness='0.2mm', color='#03A4C0', alignment='center', uuid='a8b19705-a0bb-49b8-bee0-ea36e6c3ae46') }}
 
 {% raw %}{{ grid(n_height=6) }}{% endraw %}<br>{% raw %}{{ grid('4mm', 20, 5, '0.2mm', '#03A4C0', 'center') }}{% endraw %} {{ uuid('477b622b-4094-46a5-90ec-29fbb213bf11') }}
+
+## Grosses Bild {{ uuid('8f439c30-012e-4bf1-8bb8-0e27c01c3aab') }}
+
+Ein Bild grösser als 5 MiB passt nicht in die Datenbank: Die API legt es auf einem Dateiserver ab. Wo es dort liegt, steht nicht im Aufruf, sondern in der Datei big_media.json neben \_main\_.md, unter dem Pfad des Bildes vom Manifest aus: file_server_type nennt den Dateiserver, file_server_path den Pfad darauf. Das Bild selbst liegt bei den anderen Bildern, Word und PDF entstehen daraus wie immer. Fehlt der Eintrag, meldet der Konverter einen Fehler, im Entwicklungsstand eine Warnung. Dieses PNG hat rund 10 MB; ohne width steht es in seiner nativen Grösse, die hier breiter ist als die Textspalte: Es wird auf 16 cm verkleinert. {{ uuid('90d983d9-6cea-4c87-9e84-1b867c1bfcd8') }}
+
+{{ image('images/2_bilder/grosses_bild.png', width='10cm', align='center', title='Grosses Bild, rund 10 MB', alt_text='Farbverlauf von Türkis nach Dunkelblau mit feiner Körnung', uuid='d72fb91a-5bef-4bc1-86af-d912a91acddc') }}
+
+{% raw %}{{ image('images/2_bilder/grosses_bild.png', title='Grosses Bild, rund 10 MB') }}{% endraw %}<br>big_media.json: {% raw %}{"images/2_bilder/grosses_bild.png": {"file_server_type": "viva_publisher_file_server", "file_server_path": "media/demo_starter/grosses_bild.png"}}{% endraw %} {{ uuid('a7c27fe8-71f4-45f1-af72-09ef64d9c06b') }}

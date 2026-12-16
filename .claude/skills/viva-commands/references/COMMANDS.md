@@ -128,7 +128,7 @@ and list what they could not write as it is in `CONVERT.md` and `CONVERT.json`:
 | [`glossar`](#glossar) | manifest | `src='glossar.md'` | the Glossar |
 | [`bibliography`](#bibliography) | manifest | `src='quellen.md'`, `title='Quellenverzeichnis'` | the list of the sources cited with `cite()` |
 | [`keyword_index`](#keyword_index) | manifest | – | the Stichwortverzeichnis |
-| [`image`](#image) | manifest, chapter | `src`, `width`, `height`, `scale`, `align`, `border`, `crop`, `wrap`, `title`, `numbered`, `anchor`, `heading`, `note`, `alt_text`, `rotate`, `overlay`, `overlay_width`, `overlay_height`, `overlay_x`, `overlay_y` | a picture |
+| [`image`](#image) | manifest, chapter | `src`, `width`, `height`, `scale`, `align`, `border`, `crop`, `wrap`, `title`, `numbered`, `anchor`, `heading`, `note`, `alt_text`, `rotate`, `overlay`, `overlay_width`, `overlay_height`, `overlay_x`, `overlay_y` | a picture; a big one's place on the file server from `big_media.json` |
 | [`page_break`](#page_break) | manifest, chapter | – | a page break |
 | [`index`](#index) | chapter, inline | `entry`, `sub=None` | an entry of the Stichwortverzeichnis |
 | [`link`](#link) | chapter, inline | `url`, `text=None` | a hyperlink to a URL |
@@ -180,6 +180,7 @@ yet. `state`:
 | [`index()`](#index) | [`keyword_index()`](#keyword_index) in the manifest | no Stichwortverzeichnis (`built without Stichwortverzeichnis`) |
 | the terms of the Glossar | [`glossar()`](#glossar), commented out in the manifest | no Glossar, the terms not linked (`built without Glossar`) |
 | [`qr_code(id=…)`](#qr_code) | its text in `qr_codes.json` next to the manifest (the file, the id, or a text for the document's language) | the warning sign «QR-CODE FAILURE» (`built with the QR-CODE FAILURE sign`) |
+| [`image()`](#image) of a big picture | its place in `big_media.json` next to the manifest | the picture as always (`built as usual`) |
 
 `language` (required, by name only): the language the document is written in, viva_common's `Language`: `'de'`,
 `'fr'`, `'it'` or `'en'`. A `document()` without it, or with another value, is a problem. The conversion writes it
@@ -424,6 +425,30 @@ into its cell (with text around it if wanted): `width`, `height`, `scale`, `crop
 `numbered` give the caption below the picture —, `heading` and `note` in any table (they belong to the table:
 `table(heading=…, note=…)`), and `overlay` only for a picture alone on its line of the cell; the picture is at most as
 wide as its column.
+
+**Big pictures.** A picture larger than `cnt_medium_max_size` of viva_common's `config_common` (5 MiB by default) does
+not fit into the database (`publisher.cnt_files.content`): the API keeps it on a file server. Where it lies there
+stands in `big_media.json` next to the manifest (`_main_.md`), not in the call; the picture itself stays with the
+others, and the Word document and the PDF are built from it as always. The file is a JSON object, each key the
+picture's path from the manifest folder (whatever path the call writes: `images/…`, `../images/…` from a chapter in a
+subfolder, `/images/…`), each value its `file_server_type` (viva_common's `FileServerType`:
+`'viva_publisher_file_server'`) and its `file_server_path` (relative to the file server's root: not blank, no leading
+`/` or `\`, no drive letter, no `..` segment):
+
+```json
+{"images/2_bilder/grosses_bild.png": {"file_server_type": "viva_publisher_file_server",
+                                      "file_server_path": "media/demo_starter/grosses_bild.png"}}
+```
+
+The API writes the file from the database when it builds a document; written by hand, it serves the same. A big
+picture without its entry is a reference without target: a problem, in a document in development built as usual (see
+[`document()`](#document)); a smaller picture may have an entry too. A file that is no such object, or a wrong entry in
+it, is a problem; an entry no `image()` names is reported (`… no image() names this picture (ignored)`) in every
+state and never stops the build. Only `image()` is checked: not the pictures of `cover()`, `chapter()` or `logo()`,
+not an `overlay`. The Word import keeps a `big_media.json` in the folder it overwrites (but it renames the pictures,
+`01.png` …: entries under the old names no longer match). In the JSON (db_json) the place is the image's fields
+`file_server_type` and `file_server_path`, no arguments of the call; json_to_md writes them back into
+`big_media.json`.
 
 ### page_break
 

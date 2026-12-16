@@ -92,6 +92,12 @@ TYPES = ('subject_knowledge', 'self_check', 'activation_task', 'task', 'exercise
 LANGUAGES = ('de', 'fr', 'it', 'en')   # document(language=…): viva_common's Language
 QR_CODES = 'qr_codes.json'   # next to the manifest: the texts of qr_code(id=…), id → {all, de, fr, it, en}
 QR_KEYS = ('all',) + LANGUAGES
+BIG_MEDIA = 'big_media.json'   # next to the manifest: the file server place of each big picture, path → place
+BIG_MEDIUM_SIZE = 5 * 1024 * 1024   # viva_common's default cnt_medium_max_size: the checker cannot read the setting
+BIG_MEDIA_KEYS = ('file_server_type', 'file_server_path')
+FILE_SERVER_TYPES = ('viva_publisher_file_server',)   # viva_common's FileServerType
+ROOTED = re.compile(r'^([/\\]|[A-Za-z]:)')   # cnt_files' checks on file_server_path: a leading / or \, a drive letter
+UP = re.compile(r'(^|[/\\])\.\.([/\\]|$)')   # and a .. segment
 CHAPTER_CALL = re.compile(r'(?<!\w)chapter\s*\(')   # a chapter( call, not subchapter(
 GLOSSAR_CALL = re.compile(r'(?<!\w)glossar\s*\(')
 JINJA_COMMENT = re.compile(r'\{#.*?#\}', re.S)
@@ -777,6 +783,7 @@ class Checker:
         self.glossar_comment: int | None = None     # the manifest line of a glossar() commented out
         self.language: str | None = None   # document(language=…): the text of a qr_code(id=…); None: only 'all'
         self.qr_ids: list[tuple[str, Path, int]] = []   # each qr_code(id=…): its id, file and line
+        self.big_pictures: list[tuple[Path, Path, int]] = []   # each image(): its src resolved, file and line
         self.table_ctx: dict[int, Call] = {}   # line of a table row -> its table()/learning_objectives() call (per file)
         self.table_caption: dict[int, bool] = {}
 
@@ -1144,7 +1151,8 @@ class Checker:
     # ---- pictures and blocks
     def c_image(self, doc, c):
         a = c.args
-        self.file_arg(doc, c, 'src')
+        if (picture := self.file_arg(doc, c, 'src')) is not None:   # its size: resolve(), against big_media.json
+            self.big_pictures.append((picture, doc.path, c.line + 1))
         self.len_arg(doc, c, 'width', ('cm', 'mm', 'pt', '%'))
         self.len_arg(doc, c, 'height', ('cm', 'mm', 'pt'))
         self.len_arg(doc, c, 'scale', ('%',))
@@ -1530,6 +1538,64 @@ class Checker:
                 else:
                     continue
                 report(p, ln, f'`qr_code(id={id!r})`: {problem}' + instead('built with the QR-CODE FAILURE sign'))
+        if cross_file and self.manifest is not None:   # big pictures: their place on the file server
+            media = self.big_media() or {}
+            root, named = self.manifest.parent.resolve(), set()
+            for picture, p, ln in self.big_pictures:
+                if not picture.is_relative_to(root):
+                    continue
+                key = picture.relative_to(root).as_posix()
+                named.add(key)
+                if picture.stat().st_size > BIG_MEDIUM_SIZE and key not in media:
+                    report(p, ln, f'`image()`: `{key}` is larger than 5 MiB: no entry in {BIG_MEDIA}'
+                           + instead('built as usual'))
+            for key in sorted(media.keys() - named):
+                self.r.warn(root / BIG_MEDIA, 1, f'{BIG_MEDIA}: {key!r}: no image() names this picture')
+
+    def big_media(self) -> dict[str, dict] | None:
+        """The places of big_media.json next to the manifest (render step: md_render/big_media.py), each wrong entry an
+        error, whatever the state, and left out; None without the file."""
+        path = self.manifest.parent / BIG_MEDIA
+        if not path.is_file():
+            return None
+        try:
+            data = json.loads(path.read_text(encoding='utf-8-sig'))   # a UTF-8 BOM read, as the render step does
+        except json.JSONDecodeError as e:
+            self.r.error(path, e.lineno, f'{BIG_MEDIA}: no JSON: {e.msg} (line {e.lineno})')
+            return {}
+        except (OSError, UnicodeDecodeError) as e:
+            self.r.error(path, 1, f'{BIG_MEDIA}: cannot be read ({e})')
+            return {}
+        if not isinstance(data, dict):
+            self.r.error(path, 1, f'{BIG_MEDIA}: no JSON object: media path → file server place')
+            return {}
+        keys = ', '.join(BIG_MEDIA_KEYS)
+        media = {}
+        for key, value in data.items():
+            problems = [] if key.strip() else ['a blank path']
+            if not isinstance(value, dict):
+                problems.append(f'no object ({keys})')
+            else:
+                problems += [f'{k}: unknown key ({keys})' for k in value if k not in BIG_MEDIA_KEYS]
+                problems += [f'{k}: Field required' for k in BIG_MEDIA_KEYS if k not in value]
+                kind, where = value.get('file_server_type'), value.get('file_server_path')
+                if 'file_server_type' in value and kind not in FILE_SERVER_TYPES:
+                    problems.append('file_server_type: Input should be '
+                                    + ' or '.join(repr(t) for t in FILE_SERVER_TYPES))
+                if 'file_server_path' in value:
+                    if not isinstance(where, str):
+                        problems.append('file_server_path: Input should be a valid string')
+                    elif not where.strip():
+                        problems.append('file_server_path: a blank path')
+                    elif ROOTED.match(where):
+                        problems.append("file_server_path: not relative to the file server's root")
+                    elif UP.search(where):
+                        problems.append('file_server_path: a .. segment')
+            for problem in problems:
+                self.r.error(path, 1, f'{BIG_MEDIA}: {key!r}: {problem}')
+            if not problems:
+                media[key] = value
+        return media
 
     def qr_codes(self) -> dict[str, dict] | None:
         """The texts of qr_codes.json next to the manifest (render step: md_render/qr_codes.py), each wrong entry an
