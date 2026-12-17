@@ -93,7 +93,7 @@ LANGUAGES = ('de', 'fr', 'it', 'en')   # document(language=…): viva_common's L
 QR_CODES = 'qr_codes.json'   # next to the manifest: the texts of qr_code(id=…), id → {all, de, fr, it, en}
 QR_KEYS = ('all',) + LANGUAGES
 BIG_MEDIA = 'big_media.json'   # next to the manifest: the file server place of each big picture, path → place
-BIG_MEDIUM_SIZE = 5 * 1024 * 1024   # viva_common's default cnt_medium_max_size: the checker cannot read the setting
+BIG_MEDIUM_SIZE = 5 * 1024 * 1024   # viva_common's default medium_in_db_max_size: the checker cannot read the setting
 BIG_MEDIA_KEYS = ('file_server_type', 'file_server_path')
 FILE_SERVER_TYPES = ('viva_publisher_file_server',)   # viva_common's FileServerType
 ROOTED = re.compile(r'^([/\\]|[A-Za-z]:)')   # cnt_files' checks on file_server_path: a leading / or \, a drive letter

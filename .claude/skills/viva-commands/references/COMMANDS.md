@@ -426,7 +426,7 @@ into its cell (with text around it if wanted): `width`, `height`, `scale`, `crop
 `table(heading=…, note=…)`), and `overlay` only for a picture alone on its line of the cell; the picture is at most as
 wide as its column.
 
-**Big pictures.** A picture larger than `cnt_medium_max_size` of viva_common's `config_common` (5 MiB by default) does
+**Big pictures.** A picture larger than `medium_in_db_max_size` of viva_common's `config_common` (5 MiB by default) does
 not fit into the database (`publisher.cnt_files.content`): the API keeps it on a file server. Where it lies there
 stands in `big_media.json` next to the manifest (`_main_.md`), not in the call; the picture itself stays with the
 others, and the Word document and the PDF are built from it as always. The file is a JSON object, each key the
