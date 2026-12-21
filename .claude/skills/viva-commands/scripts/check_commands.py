@@ -75,7 +75,7 @@ SPECS: dict[str, Spec] = {
     'learning_objectives': Spec(varargs='widths', forms='both', own_line=True),
     'link_leo': Spec(varargs='keys', kwonly=('year',)),
     'link_fm': Spec(forms='call', own_line=True, json_body=True),
-    'qr_code': Spec(('text', 'size', 'color', 'alignment'), kwonly=('id',), own_line=True),
+    'qr_code': Spec(('text', 'size', 'color', 'alignment'), kwonly=('style', 'id'), own_line=True),
     'grid': Spec(('spacing', 'n_width', 'n_height', 'thickness', 'color', 'alignment'), own_line=True),
     'label': Spec(('text', 'icon', 'link', 'offset_x', 'offset_y'), ('text',), own_line=True),
     'list': Spec(forms='call', own_line=True),
@@ -125,6 +125,7 @@ URL_RE = re.compile(r'^(https?://|mailto:)\S+$')
 LEN_RE = re.compile(r'^\s*(\d+(?:[.,]\d+)?)\s*(cm|mm|pt|in|px|%)\s*$')
 UNIT_CM = {'cm': 1.0, 'mm': 0.1, 'pt': 2.54 / 72, 'in': 2.54, 'px': 2.54 / 96}
 ALIGNS = ('left', 'center', 'right')
+QR_STYLES = ('default', 'basic', 'basic_logo', 'round', 'round_logo')   # qr_code(style=…): QrCodeStyle
 
 RAW_RE = re.compile(r'\{%-?\s*raw\s*-?%\}.*?\{%-?\s*endraw\s*-?%\}', re.S)
 MD_COMMENT_RE = re.compile(r'^\[//\]: #(?: *\(.*\)| *".*"| *\'.*\')?[ \t]*$')
@@ -1215,6 +1216,7 @@ class Checker:
         self.len_arg(doc, c, 'size', ('cm', 'mm', 'in', 'pt'))
         self.color_arg(doc, c, 'color')
         self.choice_arg(doc, c, 'alignment', ALIGNS)
+        self.choice_arg(doc, c, 'style', QR_STYLES)
 
     def c_grid(self, doc, c):
         for k in ('spacing', 'thickness'):

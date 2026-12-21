@@ -89,7 +89,7 @@ Fehlt ein Bild noch, steht sein Dateiname in doppelten runden Klammern als Platz
 
 ## QR-Code {{ uuid('09400cbb-f509-4ab7-b8c9-cd67c93db7a4') }}
 
-qr_code() erzeugt beim Rendern einen QR-Code; Grösse, Farbe und Ausrichtung sind wählbar. Ohne Text erscheint ein Warnzeichen, damit ein fehlender Code auffällt. {{ uuid('7c05d3bb-4720-4c04-a719-3f4ae2772caf') }}
+qr_code() erzeugt beim Rendern einen QR-Code; Grösse, Farbe, Ausrichtung und Aussehen sind wählbar. Ohne Text erscheint ein Warnzeichen, damit ein fehlender Code auffällt. {{ uuid('7c05d3bb-4720-4c04-a719-3f4ae2772caf') }}
 
 {{ qr_code('https://commonmark.org', uuid='efbaa7b8-770d-4bab-abdf-5beb19f35d0b') }}
 
@@ -104,6 +104,28 @@ Mit id= statt eines Textes kommt der Text aus der Datenbank: Die Datei qr_codes.
 {{ qr_code(id='demo_commonmark', uuid='aa369bcb-b6b5-465d-8a66-aa8dece9f0e5') }}
 
 {% raw %}{{ qr_code(id='demo_commonmark') }}{% endraw %}<br>qr_codes.json: {% raw %}{"demo_commonmark": {"all": "https://commonmark.org", "de": "https://commonmark.org/help/"}}{% endraw %} {{ uuid('5a5d9f60-b1f4-4e85-8765-b24587b30993') }}
+
+Mit style= wählt man das Aussehen, nur mit Namen; ohne style= ist es round\_logo, und auch das Warnzeichen trägt es. Die Varianten mit Logo korrigieren mehr Fehler (Stufe H) und haben mindestens 25 Module je Seite. {{ uuid('c92dc66d-41a8-4822-ab55-589ad563ac83') }}
+
+{{ qr_code('https://commonmark.org', uuid='a0a181f2-0dc7-451e-bae7-e82bc3cf5e9f') }}
+
+{% raw %}{{ qr_code('https://commonmark.org') }}{% endraw %}<br>round\_logo, der Standard: die Suchmuster als Tropfen, die übrigen Module als Balken und Punkte, das Logo in der Mitte {{ uuid('8ca9c20c-7795-4fe9-862e-05c40248dd93') }}
+
+{{ qr_code('https://commonmark.org', style='round', uuid='25c65ae3-11c6-4030-b9d7-587cc92ad0c6') }}
+
+{% raw %}{{ qr_code('https://commonmark.org', style='round') }}{% endraw %}<br>round: wie round\_logo, ohne Logo {{ uuid('2eb74d54-ac30-4686-9d3e-abe5414b5b65') }}
+
+{{ qr_code('https://commonmark.org', style='basic_logo', uuid='2e5c4050-03e3-4dc4-a04e-7023b3879263') }}
+
+{% raw %}{{ qr_code('https://commonmark.org', style='basic_logo') }}{% endraw %}<br>basic\_logo: die Suchmuster als Tropfen, die übrigen Module quadratisch, das Logo in der Mitte {{ uuid('3d21b3c3-fe3b-45ff-a229-72309c68d57f') }}
+
+{{ qr_code('https://commonmark.org', style='basic', uuid='7531512b-90c4-447c-9644-37597c5be6c0') }}
+
+{% raw %}{{ qr_code('https://commonmark.org', style='basic') }}{% endraw %}<br>basic: wie basic\_logo, ohne Logo {{ uuid('c2052614-e549-4652-9e27-78806beaa15f') }}
+
+{{ qr_code('https://commonmark.org', style='default', uuid='639bc18a-b79a-4c09-b286-fe6f38896c50') }}
+
+{% raw %}{{ qr_code('https://commonmark.org', style='default') }}{% endraw %}<br>default: der schlichte Code aus Quadraten, ohne Logo {{ uuid('9d55f8fb-cebd-4b7c-9605-030cb489e727') }}
 
 ## Rasterpapier {{ uuid('d7c615ea-be0f-4d02-b2a7-88c7249cd547') }}
 

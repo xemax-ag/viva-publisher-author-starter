@@ -102,7 +102,8 @@ and list what they could not write as it is in `CONVERT.md` and `CONVERT.json`:
   thin edge line the conversion cut off too; a turned picture comes back turned, without `rotate`); `numbered=False`
   of `table()`; the
   widths of `learning_objectives()`; `unnumbered` of `list_of_illustrations()` and `list_of_tables()`; another
-  `title` of `bibliography()`; `size`, `color` and `alignment` of `qr_code()`. A row's `height` (HTML table) comes back
+  `title` of `bibliography()`; `size`, `color` and `alignment` of `qr_code()` (its `style` comes back, the code's SVG
+  carries it; `'round_logo'`, the default, as no `style`). A row's `height` (HTML table) comes back
   from 1 cm; a lower row height of Word it leaves out (about one line of text, which the row has anyway).
 - **The InDesign import** (`viva_publisher_converter/_migration/docx_to_md_from_indesign`,
   `validations/docx_to_md_from_indesign/docx_to_md_from_indesign_v.py`): a Word document of an InDesign book
@@ -142,7 +143,7 @@ and list what they could not write as it is in `CONVERT.md` and `CONVERT.json`:
 | [`learning_objectives`](#learning_objectives) | chapter | `*widths='2.3cm', '13.7cm'` | the next table as the learning objectives |
 | [`link_leo`](#link_leo) | chapter, after the number of a learning objective, or at the end of a heading or a text paragraph | `*keys`, `year=None` | its keys in the database futuremem (link learning objective), valid for the years of `year`: a Word comment `link_leo: …` on the number, the heading or the paragraph |
 | [`link_fm`](#link_fm) | chapter, `{% call %}` only, on the line right after a heading | – (its body: the JSON of an FmLink, `uuid`, `pk_lze2bpl`) | the heading's link to futuremem (FmLink): by years (`"27"`, `"[26, 27]"`, `">=26"`, `"26-28"`, `"all"`) its rows of lze2bpl; nothing in Word or the PDF |
-| [`qr_code`](#qr_code) | chapter | `text=None`, `size='2.5cm'`, `color='#007DB3'`, `alignment='left'`, `id=None` | a QR code (without text a warning sign); by `id` its text from `qr_codes.json`, per language |
+| [`qr_code`](#qr_code) | chapter | `text=None`, `size='2.5cm'`, `color='#007DB3'`, `alignment='left'`, `style='round_logo'`, `id=None` | a QR code (without text a warning sign); by `id` its text from `qr_codes.json`, per language |
 | [`grid`](#grid) | chapter | `spacing='5mm'`, `n_width=32`, `n_height=47`, `thickness='0.15mm'`, `color='#A8C9CF'`, `alignment='left'` | squared paper: a grid of squares |
 | [`label`](#label) | chapter | `text`, `icon=None`, `link=None`, `offset_x=None`, `offset_y=None` | a label with an icon, e.g. «Lernziel», «Selbstkontrolle», «Hinweis» |
 | [`list`](#list) | chapter, `{% call %}` only | – | the list inside, as it is (its identifier: `uuid`) |
@@ -918,6 +919,22 @@ a note or frame inside is a problem.
 modules in `color` (`#RRGGBB`), at the `alignment` of the text column: `'left'` (default), `'center'` or `'right'`. The render step makes it (viva_publisher_converter/toolbox/qr_code_image.py)
 and writes it into the rendered folder (`qr_codes/`); without `text` the picture is a warning sign with «QR-CODE
 FAILURE», as large, so a missing code shows.
+
+`{{ qr_code('https://example.org/test', style='basic') }}` — `style`, by name only: the look of the code (the warning
+sign carries it too). Without it `'round_logo'` (`DEFAULT_STYLE`, the default of `qr_code_svg` in
+viva_publisher_converter/toolbox/qr_code_image.py):
+
+| `style` | the look |
+|---|---|
+| `'round_logo'` (default) | the finder patterns as drops, the other modules as bars and dots, the logo in the middle |
+| `'round'` | as `'round_logo'`, without the logo |
+| `'basic_logo'` | the finder patterns as drops, the other modules square, the logo in the middle |
+| `'basic'` | as `'basic_logo'`, without the logo |
+| `'default'` | square modules in one path, no logo: the look before the styles |
+
+A code with the logo corrects more errors (level H) and has at least 25 modules a side. Another value is a problem.
+The code's SVG carries its style (`data-qr-code-style`), and so does its file name; the Word import writes it back
+(`'round_logo'`, the default, as no `style`). The demo document draws each style (demo_starter `_2_bilder.md`).
 
 `{{ qr_code(id='sk_12') }}`, `{{ qr_code(id='sk_12', size='2cm') }}` — instead of `text`, by name only: the code of
 a QR code of the database (`publisher.cnt_qr_codes`, its `id`), whose text, mostly a URL, can differ per language. The
