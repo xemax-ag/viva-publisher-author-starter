@@ -451,6 +451,56 @@ not an `overlay`. The Word import keeps a `big_media.json` in the folder it over
 `file_server_type` and `file_server_path`, no arguments of the call; json_to_md writes them back into
 `big_media.json`.
 
+**Text spacing offsets.** The final editing in the browser adjusts the spacing of a text per language: points added to
+its line spacing and after each of its characters (`line_spacing_offset_<language>`,
+`character_spacing_offset_<language>` of each text in the JSON). They have no place in the Markdown: they stand in
+`text_rendering.json` next to the manifest (`_main_.md`), a JSON object, each key the uuid of a text, each value its
+offsets in points for the language of the Markdown; a field left out is 0:
+
+```json
+{"7999c8af-1316-4bfb-aa6f-85ad1d91777c": {"line": 0.5, "character": -0.2}}
+```
+
+json_to_md writes the file for the language it writes (`--language`; each text's master without one), only with the
+texts whose offsets are not 0, and never the master's offsets for a text that only falls back to it. md_2_json reads it
+and gives each text it names those offsets in the Markdown's language, both at once: **0 resets one**, and a text
+without an entry keeps the offsets it already has on upload (the merge into the stored document, not md_2_json). A
+uuid no text has is no error: it is listed (`text_rendering_unknown`). A file that is no such object, or a wrong entry
+in it (no uuid, a string or `NaN`, an unknown key), is a problem. The Word import keeps a `text_rendering.json` in the
+folder it overwrites; it does not read offsets back from the Word document.
+
+The Word export prints the offsets on the paragraphs it writes for each text (the render step copies the file into the
+rendered folder; a wrong entry is noted when the document is built and left out, the others apply):
+
+- **Character spacing:** on every run of the text's paragraphs (those of its links, references, citations and fields
+  too), as Word's *Expanded by* (an offset above 0) or *Condensed by* (below 0) under Font → Advanced → Spacing.
+- **Line spacing:** added to the paragraph's line spacing (its style's, unless it has its own): «at least 15 pt» + 0.5
+  gives «at least 15.5 pt», «exactly» likewise. «Single» and «multiple» have no length to add to: they become
+  «exactly» the natural line height (for Arial 1.15 × the font size, × the factor of «multiple») plus the offset, e.g.
+  Heading 1 (17 pt, single) + 1 gives «exactly 20.55 pt». A picture's paragraph (one without text, in the style Image
+  or holding a picture) stays «single»: an exact line would cut its picture. The line spacing never goes below 0.7 pt,
+  Word's least.
+- Both are rounded to 1/20 pt, Word's unit.
+
+The paragraphs of a text: a heading's; a paragraph's; the items of a list (the body of `list()`); the paragraphs of
+`note()` and `frame()`, as a line before its paragraph or list or around its blocks (their body); a callout's title and,
+after its label and title, the rest of it (its body); the heading, caption (`title`) and note of `image()`; the
+heading and note of `table()`; every paragraph in a table's cells (the body of `table()` and of
+`learning_objectives()`); the text of `label()`; a footnote's text; the title of `management_summary()` (its first `#`
+heading). A Markdown list inside a callout, `note()` or `frame()` is part of that text. **Not printed yet** (their
+offsets are kept in the Markdown and the JSON all the same):
+
+- the texts of `cover()` and `imprint()`: their headings, paragraphs and rows;
+- the entries of `glossar()` and `bibliography()`;
+- a table's caption «Tabelle: …»;
+- `image()` in the manifest, and the `title` of an `image()` in a table cell (its paragraph takes the offsets of the
+  table's body);
+- the text of `watermark()` and the entries of `index()`;
+- the document's title (`document()`: the header shows it as a field) and a picture's `alt_text`, which nothing prints;
+- the title of a `> [!LERNZIEL]` callout, the body of a `> [!SELBSTKONTROLLE]` callout and the title of a callout of
+  an unknown kind (written as a Hinweis);
+- `{% call list() %}` inside a Hinweis, Lösung or Kommentar callout (its items take the callout body's offsets).
+
 ### page_break
 
 `{{ page_break() }}` — the next entry starts on a new page; in a chapter on a line of its own, e.g. to keep a section

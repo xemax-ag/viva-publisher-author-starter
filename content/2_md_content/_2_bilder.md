@@ -56,9 +56,9 @@ Ein umflossenes Bild steht links oder rechts, nie in der Mitte. Folgt kein Text,
 
 Mit numbered=False steht nur der Titel unter dem Bild, ohne «Abbildung n:». rotate dreht das Bild um 90, 180 oder 270 Grad im Uhrzeigersinn, negativ dagegen; Breite und Zuschnitt gelten danach. So passt ein Diagramm im Querformat hochkant auf die Seite: {{ uuid('dbfb2259-2909-4c31-b318-05f54e0e7177') }}
 
-{{ image('images/2_bilder/09.png', width='7.0cm', title='Monatswerte, um 90 Grad gedreht', numbered=False, alt_text=None, uuid='047a1018-a393-4a70-823f-49388e56a1df') }}
+{{ image('images/2_bilder/09.png', height='7.0cm', rotate=-90, title='Monatswerte, um 90 Grad gedreht', numbered=False, alt_text=None, uuid='047a1018-a393-4a70-823f-49388e56a1df') }}
 
-{% raw %}{{ image('images/diagramm.svg', width='7cm', rotate=-90, title='Monatswerte, um 90 Grad gedreht', numbered=False) }}{% endraw %} {{ uuid('5928fb3c-b0fa-4066-a5fe-f470f47919a4') }}
+{% raw %}{{ image('images/diagramm.svg', height='7cm', rotate=-90, title='Monatswerte, um 90 Grad gedreht', numbered=False) }}{% endraw %} {{ uuid('5928fb3c-b0fa-4066-a5fe-f470f47919a4') }}
 
 ## Pfeile und Text über dem Bild {{ uuid('d1764764-0925-40be-9e55-81e842c665c5') }}
 
