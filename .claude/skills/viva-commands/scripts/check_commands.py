@@ -86,7 +86,8 @@ SPECS: dict[str, Spec] = {
 }
 ONCE = {'document', 'logo', 'watermark', 'bibliography'}
 RENAMED = {'title': "document('…')", 'link_lo': "link_leo('…')"}   # a former command: its new call
-STATES = ('development', 'production')   # document(state=…)
+STATES = ('outline', 'development', 'review', 'editing', 'proof', 'production')   # document(state=…)
+STRICT_STATES = ('proof', 'production')   # a reference without target is an error, in the others a warning
 TYPES = ('subject_knowledge', 'self_check', 'activation_task', 'task', 'exercise', 'exam',
          'assignment_template', 'author_assignment')   # document(type=…)
 LANGUAGES = ('de', 'fr', 'it', 'en')   # document(language=…): viva_common's Language
@@ -95,7 +96,7 @@ QR_KEYS = ('all',) + LANGUAGES
 BIG_MEDIA = 'big_media.json'   # next to the manifest: the file server place of each big picture, path → place
 BIG_MEDIUM_SIZE = 5 * 1024 * 1024   # viva_common's default medium_in_db_max_size: the checker cannot read the setting
 BIG_MEDIA_KEYS = ('file_server_type', 'file_server_path')
-FILE_SERVER_TYPES = ('viva_publisher_file_server',)   # viva_common's FileServerType
+FILE_SERVER_TYPES = ('viva_pub_file_server', 'viva_ci_file_server')   # viva_common's FileServerType
 ROOTED = re.compile(r'^([/\\]|[A-Za-z]:)')   # cnt_files' checks on file_server_path: a leading / or \, a drive letter
 UP = re.compile(r'(^|[/\\])\.\.([/\\]|$)')   # and a .. segment
 CHAPTER_CALL = re.compile(r'(?<!\w)chapter\s*\(')   # a chapter( call, not subchapter(
@@ -779,7 +780,7 @@ class Checker:
         self.once: dict[str, tuple[Path, int]] = {}
         self.manifest: Path | None = None
         self.bibliography: Path | None = None
-        self.state = 'production'   # document(state=…): in development a reference without target only warns
+        self.state = 'production'   # document(state=…): before 'proof' a reference without target only warns
         self.indexes: list[tuple[Path, int]] = []   # each index() of a chapter: its file and line
         self.glossar_comment: int | None = None     # the manifest line of a glossar() commented out
         self.language: str | None = None   # document(language=…): the text of a qr_code(id=…); None: only 'all'
@@ -1500,13 +1501,13 @@ class Checker:
 
     # ---- after all files
     def resolve(self, cross_file: bool):
-        """The references without target: errors, but in development (document(state='development')) warnings
+        """The references without target: errors, but before 'proof' (document(state=…): STRICT_STATES) warnings
         that say what the converter writes instead."""
-        development = self.state == 'development'
-        report = self.r.error if cross_file and not development else self.r.warn
+        tolerant = self.state not in STRICT_STATES
+        report = self.r.error if cross_file and not tolerant else self.r.warn
 
         def instead(text):
-            return f' (development: {text})' if development else ''
+            return f' ({self.state}: {text})' if tolerant else ''
 
         for name, p, ln in self.refs:
             if name not in self.anchors:

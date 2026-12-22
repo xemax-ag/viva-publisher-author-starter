@@ -115,7 +115,7 @@ and list what they could not write as it is in `CONVERT.md` and `CONVERT.json`:
 
 | Command | Where | Arguments (positional first) | What it writes |
 | --- | --- | --- | --- |
-| [`document`](#document) | manifest | `title`, `state='production'`, `type='subject_knowledge'`, `language`, `year=None` | the document title, its state (`'development'`: a reference without target does not stop the build), its type, its language and its futuremem years |
+| [`document`](#document) | manifest | `title`, `state='production'`, `type='subject_knowledge'`, `language`, `year=None` | the document title, its state (before `'proof'` a reference without target does not stop the build), its type, its language and its futuremem years |
 | [`logo`](#logo) | manifest | `name` | the logos of the colour bands and the page headers |
 | [`watermark`](#watermark) | manifest | `text`, `color='#C0C0C0'` | a text watermark on every page, e.g. «ENTWURF» |
 | [`cover`](#cover) | manifest | `src='cover.md'`, `image=None` | the title page |
@@ -163,18 +163,20 @@ language. `title` must not be empty. `type`, what kind of content the document h
 Literaturdatenbank: `'subject_knowledge'` (default, Fachwissen: a textbook), `'self_check'` (Selbstkontrolle),
 `'activation_task'` (Aktivierungsaufgabe), `'task'` (Aufgabe), `'exercise'` (Übung), `'exam'` (Prüfung),
 `'assignment_template'` (Auftragsvorlage) or `'author_assignment'` (Autorenauftrag); the converter does not use it
-yet. `state`:
+yet. `state`, how far the document is, in workflow order: `'outline'` (structure only: headings and notes),
+`'development'` (being written), `'review'` (text complete, with readers), `'editing'` (content settled: only language,
+style and citations change), `'proof'` (text frozen, the layout checked) or `'production'` (default: finished):
 
-- `'production'` (default): the document is finished. A reference without its target (table below) is a problem: the
-  build stops, no Word document is made.
-- `'development'`: the document is being written. To save time, chapters, the lists, the Glossar, the
+- `'proof'` and `'production'`: a reference without its target (table below) is a problem: the build stops, no Word
+  document is made.
+- `'outline'`, `'development'`, `'review'` and `'editing'`: to save time, chapters, the lists, the Glossar, the
   bibliography and the Stichwortverzeichnis can be commented out in the manifest, e.g.
   `{# {{ chapter('_5_didaktik.md') }} #}` (its [`subchapter()`](#subchapter) calls are left out with it), so that only
   the chapter being edited is built. A reference without its target is still reported, with what the Word document
-  shows instead, e.g. «… ref(): no anchor 'didaktik' in the document (development: built with ??)», but the build goes
-  on. Every other problem still stops the build, a broken line of the sources file too.
+  shows instead after the state, e.g. «… ref(): no anchor 'didaktik' in the document (development: built with ??)», but
+  the build goes on. Every other problem still stops the build, a broken line of the sources file too.
 
-| Reference | Its target missing | In development |
+| Reference | Its target missing | Before `'proof'` |
 | --- | --- | --- |
 | [`ref()`](#ref) | its `anchor()` or `anchor=` (e.g. in a chapter commented out) | `??` in its place (`built with ??`) |
 | [`cite()`](#cite) | [`bibliography()`](#bibliography) in the manifest, or the key's entry in its sources file | `[?]` in its place (`built with [?]`) |
@@ -313,7 +315,7 @@ from the table captions (the `Tabelle: Titel` line before a table): numbered «T
 `Begriff: Definition` per line; headings and `<!-- comments -->` in the file are ignored. The entries are sorted
 alphabetically (umlauts like their base letter), the term in bold. In the chapters' body text, the first occurrence of
 a term per chapter becomes a link to its entry (as a whole word, also with a German ending: Lernziel → Lernziele).
-A `glossar()` commented out in the manifest is a problem, as its terms are not linked (in a document in development
+A `glossar()` commented out in the manifest is a problem, as its terms are not linked (in a document before `'proof'`
 only reported, see [`document()`](#document)).
 
 ### bibliography
@@ -335,8 +337,8 @@ document is written, so `bibliography()` may also stand before the chapters. Onc
 ### keyword_index
 
 `{{ keyword_index() }}` — the Stichwortverzeichnis (two columns) on a new page, from the `index()` entries of the
-chapters. A document with `index()` entries needs it: without it each `index()` is a problem (in a document in
-development only reported, see [`document()`](#document)).
+chapters. A document with `index()` entries needs it: without it each `index()` is a problem (in a document
+before `'proof'` only reported, see [`document()`](#document)).
 
 ## Manifest and chapter
 
@@ -433,16 +435,16 @@ stands in `big_media.json` next to the manifest (`_main_.md`), not in the call; 
 others, and the Word document and the PDF are built from it as always. The file is a JSON object, each key the
 picture's path from the manifest folder (whatever path the call writes: `images/…`, `../images/…` from a chapter in a
 subfolder, `/images/…`), each value its `file_server_type` (viva_common's `FileServerType`:
-`'viva_publisher_file_server'`) and its `file_server_path` (relative to the file server's root: not blank, no leading
+`'viva_pub_file_server'`) and its `file_server_path` (relative to the file server's root: not blank, no leading
 `/` or `\`, no drive letter, no `..` segment):
 
 ```json
-{"images/2_bilder/grosses_bild.png": {"file_server_type": "viva_publisher_file_server",
+{"images/2_bilder/grosses_bild.png": {"file_server_type": "viva_pub_file_server",
                                       "file_server_path": "media/demo_starter/grosses_bild.png"}}
 ```
 
 The API writes the file from the database when it builds a document; written by hand, it serves the same. A big
-picture without its entry is a reference without target: a problem, in a document in development built as usual (see
+picture without its entry is a reference without target: a problem, in a document before `'proof'` built as usual (see
 [`document()`](#document)); a smaller picture may have an entry too. A file that is no such object, or a wrong entry in
 it, is a problem; an entry no `image()` names is reported (`… no image() names this picture (ignored)`) in every
 state and never stops the build. Only `image()` is checked: not the pictures of `cover()`, `chapter()` or `logo()`,
@@ -487,7 +489,9 @@ The paragraphs of a text: a heading's; a paragraph's; the items of a list (the b
 after its label and title, the rest of it (its body); the heading, caption (`title`) and note of `image()`; the
 heading and note of `table()`; every paragraph in a table's cells (the body of `table()` and of
 `learning_objectives()`); the text of `label()`; a footnote's text; the title of `management_summary()` (its first `#`
-heading). A Markdown list inside a callout, `note()` or `frame()` is part of that text. **Not printed yet** (their
+heading). A Markdown list inside a callout, `note()` or `frame()` is part of that text; `{% call list() %}` inside a
+Hinweis, Lösung or Kommentar callout is a text of its own. A paragraph takes the offsets of the innermost text that holds
+it (a list's items those of the list, not the callout's), whether or not that text has an entry. **Not printed yet** (their
 offsets are kept in the Markdown and the JSON all the same):
 
 - the texts of `cover()` and `imprint()`: their headings, paragraphs and rows;
@@ -498,8 +502,7 @@ offsets are kept in the Markdown and the JSON all the same):
 - the text of `watermark()` and the entries of `index()`;
 - the document's title (`document()`: the header shows it as a field) and a picture's `alt_text`, which nothing prints;
 - the title of a `> [!LERNZIEL]` callout, the body of a `> [!SELBSTKONTROLLE]` callout and the title of a callout of
-  an unknown kind (written as a Hinweis);
-- `{% call list() %}` inside a Hinweis, Lösung or Kommentar callout (its items take the callout body's offsets).
+  an unknown kind (written as a Hinweis).
 
 ### page_break
 
@@ -558,7 +561,7 @@ reference to the target `name` at this place in the text, a link to it (clickabl
 heading of `####` or a picture with `numbered=False` has none: its title —, `'title'` its title, `'page'` its page (a
 page reference, set when the pages are). The converter fills the number and the title when the whole document is
 written, so the target may also come later. A name no target has is a problem (the render step checks it after all
-files); in a document in development ([`document(state='development')`](#document)) it is only reported and the
+files); in a document before `'proof'` ([`document(state=…)`](#document)) it is only reported and the
 converter writes `??`.
 
 ### cite
@@ -569,7 +572,7 @@ the page or pages as text, e.g. `'23'` or `'23–25'`), a link to its entry (cli
 numbers count in the order of the first citation of each entry; the converter sets them when the whole document is
 written. Two sources: two calls, `{{ cite('erdmann2023', '23') }} {{ cite('meier1999') }}`. A key without entry in the
 sources file, or a `cite()` without `bibliography()` in the manifest, is a problem (the render step checks it after
-all files); in a document in development ([`document(state='development')`](#document)) it is only reported and the
+all files); in a document before `'proof'` ([`document(state=…)`](#document)) it is only reported and the
 converter writes `[?]`.
 
 ### formula
@@ -998,7 +1001,7 @@ value its texts — `all` for every language, `de`, `fr`, `it`, `en` a language'
 The code shows the text of the document's language ([`document(language=…)`](#document)), else `all`; without a
 `document()` only `all`. The API writes the file from the database when it builds a document; written by hand, it
 serves the same. A file that is no such object, or a wrong entry in it, is a problem; an id without text (no file, the
-id not in it, no text for the language) is a reference without target: a problem, in a document in development the
+id not in it, no text for the language) is a reference without target: a problem, in a document before `'proof'` the
 warning sign (see [`document()`](#document)). `text` and `id` together are a problem. The Word import reads the id back
 (the code's SVG carries it) and keeps a `qr_codes.json` in the folder it overwrites; in the JSON (db_json) the
 argument is `qr_code_id`.
