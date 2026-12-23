@@ -143,4 +143,4 @@ Ein Bild grösser als 5 MiB passt nicht in die Datenbank: Die API legt es auf ei
 
 {{ image('images/2_bilder/grosses_bild.png', width='10cm', align='center', title='Grosses Bild, rund 10 MB', alt_text='Farbverlauf von Türkis nach Dunkelblau mit feiner Körnung', uuid='d72fb91a-5bef-4bc1-86af-d912a91acddc') }}
 
-{% raw %}{{ image('images/2_bilder/grosses_bild.png', title='Grosses Bild, rund 10 MB') }}{% endraw %}<br>big_media.json: {% raw %}{"images/2_bilder/grosses_bild.png": {"file_server_type": "viva_pub_file_server", "file_server_path": "media/demo_starter/grosses_bild.png"}}{% endraw %} {{ uuid('a7c27fe8-71f4-45f1-af72-09ef64d9c06b') }}
+{% raw %}{{ image('images/2_bilder/grosses_bild.png', title='Grosses Bild, rund 10 MB') }}{% endraw %}<br>big_media.json: {% raw %}{"images/2_bilder/grosses_bild.png": {"file_server_type": "viva_ci_file_server", "file_server_path": "media/demo_starter/grosses_bild.png"}}{% endraw %} {{ uuid('a7c27fe8-71f4-45f1-af72-09ef64d9c06b') }}
