@@ -103,6 +103,36 @@ Jede Überschrift und jeder Absatz kann am Ende einen Identifikator uuid() trage
 
 \## Identifikatoren {% raw %}{{ uuid('c554c85c-8452-4021-84a0-0100423e7444') }}{% endraw %}<br>… Dieser Absatz trägt einen. {% raw %}{{ uuid('ccde7461-61cd-4e2f-918a-5677649eccad') }}{% endraw %}<br>{% raw %}{{ image('images/bauteil.png', width='6cm', uuid='3082ec75-46da-4614-b452-1f4f9b1ad77a') }}{% endraw %} {{ uuid('b0b7caa7-d845-4e5c-9afe-d8cf6af74f31') }}
 
+## Zeilen- und Zeichenabstand {{ uuid('7003b3ec-83d2-4eec-a377-1f24b67365f1') }}
+
+Den Zeilen- und den Zeichenabstand eines einzelnen Textes setzt kein Befehl, sondern die Datei text_rendering.json neben \_main\_.md: line sind die Punkte, die zum Zeilenabstand dazukommen, character die Punkte nach jedem Zeichen; negative Werte machen den Text enger. So lässt sich zum Beispiel eine einzelne Zeile, die auf die nächste Seite rutscht, zurückholen, ohne den Text zu ändern. Die folgenden vier Absätze haben bis auf ihren Anfang denselben Wortlaut: {{ uuid('19f92971-25e0-4f0a-852b-93fdc37eb1f7') }}
+
+**Ohne Eintrag:** Ein Lehrmittel entsteht hier als Ordner von Markdown-Dateien. Der Konverter prüft jeden Befehl, schreibt daraus ein Word-Dokument und erstellt das PDF. {{ uuid('d51bddad-fdf6-4b7e-b161-f3ac8745f459') }}
+
+**Zeilenabstand + 5 Punkte:** Ein Lehrmittel entsteht hier als Ordner von Markdown-Dateien. Der Konverter prüft jeden Befehl, schreibt daraus ein Word-Dokument und erstellt das PDF. {{ uuid('605c8698-4588-4786-a293-0568c7d1f7c4') }}
+
+**Zeichenabstand + 0,5 Punkte:** Ein Lehrmittel entsteht hier als Ordner von Markdown-Dateien. Der Konverter prüft jeden Befehl, schreibt daraus ein Word-Dokument und erstellt das PDF. {{ uuid('10c473af-8a54-45a0-8962-0110ba19c76a') }}
+
+**Zeichenabstand − 0,2 Punkte:** Ein Lehrmittel entsteht hier als Ordner von Markdown-Dateien. Der Konverter prüft jeden Befehl, schreibt daraus ein Word-Dokument und erstellt das PDF. {{ uuid('22893a77-c212-4ee3-bc7f-deb7ff96bd71') }}
+
+Die Datei text_rendering.json dieses Dokuments hat für die drei veränderten Absätze je einen Eintrag; ein fehlender Wert ist 0: {{ uuid('70305a2c-b9c0-4663-aaba-407a6c87261c') }}
+
+```json
+{
+  "a2f6d77a-3095-5a5c-adcf-fe41f6c265bf": {"line": 5},
+  "85449add-87b8-5912-8c2b-1c256ed34b29": {"character": 0.5},
+  "6cef8bf3-8883-5e16-a90a-4c0f65f1a0f2": {"character": -0.2}
+}
+```
+
+Der Schlüssel eines Eintrags ist nicht der Identifikator des Absatzes, sondern wird daraus und aus dem Namen des Textes berechnet: text bei einem Absatz, einer Überschrift, einem Etikett und einer Fussnote, body beim Inhalt von list(), note(), frame() und table(), heading, title und note bei einem Bild. In der Weboberfläche stellen Sie die Abstände im Viewer ein, und der Download schreibt die Datei; von Hand liefert Python den Schlüssel, hier den des zweiten Absatzes: {{ uuid('b4f65a34-2353-4363-b0c0-08a38ef9294c') }}
+
+```python
+import uuid
+absatz = uuid.UUID('605c8698-4588-4786-a293-0568c7d1f7c4')
+print(uuid.uuid5(absatz, 'text'))
+```
+
 ## Kommentare und Code {{ uuid('cab78eea-bac9-4f00-900a-87ed8ec5ad1b') }}
 
 Was nicht ins Dokument gehört, schreiben Sie als Kommentar. {% raw %}{# … #}{% endraw %} und [//]: # (…) entfernt das Rendern ganz: Nach diesem Absatz stehen zwei solche Kommentare, sichtbar ist keiner. {{ uuid('17d37c43-91f9-4e76-af9b-7cfa5762ffce') }}
