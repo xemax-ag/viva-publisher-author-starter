@@ -144,3 +144,28 @@ Ein Bild grösser als 5 MiB passt nicht in die Datenbank: Die API legt es auf ei
 {{ image('images/2_bilder/grosses_bild.png', width='10cm', align='center', title='Grosses Bild, rund 10 MB', alt_text='Farbverlauf von Türkis nach Dunkelblau mit feiner Körnung', uuid='d72fb91a-5bef-4bc1-86af-d912a91acddc') }}
 
 {% raw %}{{ image('images/2_bilder/grosses_bild.png', title='Grosses Bild, rund 10 MB') }}{% endraw %}<br>big_media.json: {% raw %}{"images/2_bilder/grosses_bild.png": {"file_server_type": "viva_ci_file_server", "file_server_path": "media/demo_starter/grosses_bild.png"}}{% endraw %} {{ uuid('a7c27fe8-71f4-45f1-af72-09ef64d9c06b') }}
+
+## Höhe von Bild und QR-Code anpassen {{ uuid('f706860e-6cc3-44ea-b3da-0dcaad026ff9') }}
+
+Rutscht eine einzelne Zeile auf die nächste Seite, holt sie auch ein etwas niedrigeres Bild zurück, ohne dass Sie den Text ändern. Dafür gibt es keinen Befehl, sondern die Datei image_rendering.json neben \_main\_.md: height kommt zur Höhe dazu, als Zahl in Punkten oder als Länge in mm, cm oder pt; ein negativer Wert macht das Bild niedriger, die Breite folgt im gleichen Verhältnis. Die folgenden zwei Bilder sind beide mit width='5.0cm' geschrieben, die zwei QR-Codes beide ohne Grösse: {{ uuid('9a3c700e-4685-4cda-b41f-7120e0bf1dea') }}
+
+{{ image('images/2_bilder/02.png', width='5.0cm', title='Ohne Eintrag', alt_text=None, uuid='0178026e-2c06-4e32-9a63-93340e3cfc67') }}
+
+{{ image('images/2_bilder/02.png', width='5.0cm', title='Höhe − 24 Punkte', alt_text=None, uuid='12f4676a-6448-426c-b425-7eabcd3456bd') }}
+
+{{ qr_code('https://commonmark.org', uuid='7370914b-5d32-40d0-8bd2-b359ae157e29') }}
+
+{{ qr_code('https://commonmark.org', uuid='a5c54a78-e61b-4673-aab9-8c27c0a53449') }}
+
+Die Datei image_rendering.json dieses Dokuments hat für das zweite Bild und den zweiten QR-Code (Höhe − 4 mm) je einen Eintrag: {{ uuid('d6321d82-f7f3-4596-b4ee-9a2e0666b63b') }}
+
+```json
+{
+  "12f4676a-6448-426c-b425-7eabcd3456bd": {"height": -24},
+  "a5c54a78-e61b-4673-aab9-8c27c0a53449": {"height": "-4mm"}
+}
+```
+
+Der Schlüssel ist der Identifikator im Aufruf; anders als bei text_rendering.json wird nichts berechnet: {{ uuid('aef6acac-330a-4e35-bfbe-79aa1a8dd83a') }}
+
+{% raw %}{{ image('images/2_bilder/02.png', width='5.0cm', title='Höhe − 24 Punkte', uuid='12f4676a-6448-426c-b425-7eabcd3456bd') }}{% endraw %}<br>{% raw %}{{ qr_code('https://commonmark.org', uuid='a5c54a78-e61b-4673-aab9-8c27c0a53449') }}{% endraw %}<br>Ein Bild wird dabei nie breiter als die Textspalte. Die Werte gelten nur für die Sprache dieses Markdowns: Jede Übersetzung hat ihre eigene Datei. {{ uuid('5de76df1-f0f3-4255-849a-d518eb4fa23c') }}

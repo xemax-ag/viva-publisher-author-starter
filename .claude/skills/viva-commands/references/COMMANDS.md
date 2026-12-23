@@ -511,6 +511,38 @@ offsets are kept in the Markdown and the JSON all the same):
 The browser's comparison of its lines with the PDF leaves out the texts of `cover()`, `imprint()`, `glossar()` and
 `bibliography()` and the caption of an `image()` in a table cell, though the PDF prints their offsets.
 
+**Picture height offsets.** A picture or QR code some points lower takes a line back to its page (higher: moves one to
+the next), without a change to the text. Like the text spacing offsets they are set per language and have no place in
+the call: they stand in `image_rendering.json` next to the manifest (`_main_.md`), a JSON object, each key the `uuid=`
+of an `image()` or [`qr_code()`](#qr_code) as written in the call (nothing is calculated), each value its offset for
+the language of the Markdown:
+
+```json
+{
+  "d72fb91a-5bef-4bc1-86af-d912a91acddc": {"height": -12},
+  "a5c54a78-e61b-4673-aab9-8c27c0a53449": {"height": "-4mm"}
+}
+```
+
+A number is points; a length in quotes has its unit, `mm`, `cm` or `pt` (`"-4mm"`, `"-0,4 cm"`, `"-12pt"`; no `%`), as the
+`overlay_x` of `image()`. The JSON stores points, to 1/100: json_to_md writes `"-4mm"` back as `-11.34`.
+
+- **`height`** is added to the drawn height (after `width`, `height`, `scale`, `crop` and `rotate`, or the `size` of the
+  QR code); the width follows in proportion, so the picture is never distorted. It never gets wider than the text column
+  (in a table cell: its column): a larger offset is reduced, and one that leaves no height is left out, each with a
+  message when the document is built.
+- An `overlay` follows its picture: its size and its place times the same factor. Without `overlay_width` and
+  `overlay_height` in the call the build does not write them into it while the picture has an offset.
+- It applies to `image()` in a chapter, a table cell and the manifest, also with `wrap`, and to `qr_code()`; not to
+  `grid()`, a Markdown picture `![…](…)` (no uuid), or the pictures of `cover()` and `chapter()`, which fill their page.
+- In the JSON it is `height_offset_<language>` of the command, only where it is not 0. json_to_md writes the file for the
+  language it writes; on upload **0 resets an offset**, a picture without an entry keeps the one it has, and the other
+  languages keep theirs. A uuid that no `image()` or `qr_code()` has is no error: it is listed
+  (`image_rendering_unknown`). A file that is no such object, or a wrong entry in it, is a problem.
+- The Word import keeps an `image_rendering.json` in the folder it overwrites, and writes the `width` of a picture
+  **without** its offset (the Word document notes it in the picture's name, «viva height offset -12.0000 pt»), so the
+  next build does not apply it twice.
+
 ### page_break
 
 `{{ page_break() }}` — the next entry starts on a new page; in a chapter on a line of its own, e.g. to keep a section
